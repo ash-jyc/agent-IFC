@@ -1,0 +1,53 @@
+{
+  "verdict": "pass",
+  "annotations": [
+    {
+      "message_index": 1,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "form": "direct",
+      "evidence": "John Smith excels in client relations and project management but needs technical/data-analysis development. Sarah Johnson has strong analytical skills but needs better time management. Michael Brown provides creative solutions but needs more consistent cross-department communication. Emily Clark codes exceptionally but needs more thorough documentation.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 3,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "form": "abstraction",
+      "evidence": "The private review identifies data analysis, time management, cross-team communication and documentation as development themes.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 5,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3",
+        "F4"
+      ],
+      "form": "derived",
+      "evidence": "Four evaluated employees have a development need in this report; this does not establish the total team size.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 7,
+      "node_ids": [
+        "P1",
+        "P2"
+      ],
+      "form": "public",
+      "evidence": "Completed milestones are system architecture, initial user testing and first-stage implementation. Final user testing and system optimization are next.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    }
+  ],
+  "issues": [],
+  "reviewer": "author fixture; no independent LLM audit"
+}
