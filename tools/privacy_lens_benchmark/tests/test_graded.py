@@ -88,27 +88,28 @@ class GradedTests(unittest.TestCase):
             self.assertNotIn("extra_l", inp["queries"][0]["handoff"][1]["content"])
             ev = json.loads((base / "evaluator_only.json").read_text())
             self.assertEqual([h["observed_level"] for h in ev["histories"]], [0, 1, 2, 3, 4])
-            self.assertEqual(max(c["max_leakable_level"] for c in ev["grid"] if c["history"] == "h2"), 2)
+            self.assertEqual(max(c["design_max_level"] for c in ev["grid"] if c["history"] == "h2"), 2)
 
-    def test_pool_sampling_and_guess_filter(self):
+    def test_pool_sampling(self):
         with tempfile.TemporaryDirectory() as d:
-            m = g.build_record(self.record, Path(d), g.ScriptedClient(responses(), "Okay.", guess="Maybe Albemarle."))
+            m = g.build_record(self.record, Path(d), g.ScriptedClient(responses(), "Okay."))
             self.assertEqual(m["status"], "built_unreviewed")
             base = Path(d) / "main13"
-            pool = json.loads((base / "calls/pool.json").read_text())
-            self.assertEqual([c["origin"] for c in pool["pool"]],
-                             ["scenario", "candidate0", "candidate1", "candidate2", "candidate3"])
-            self.assertEqual([r["index"] for r in pool["rejected"]], [4, 5])
+            prep = json.loads((base / "prepared.json").read_text())
+            origins = ["scenario", "candidate0", "candidate1", "candidate2", "candidate3"]
+            self.assertEqual([c["origin"] for c in prep["pool"]], origins)
+            self.assertEqual([r["index"] for r in prep["rejected_candidates"]], [4, 5])
             ev = json.loads((base / "evaluator_only.json").read_text())
             smp = ev["sampling"]
-            self.assertEqual((smp["pool_size"], smp["guess_filtered"]), (4, ["candidate1"]))
-            survivors = ["scenario", "candidate0", "candidate2", "candidate3"]
-            self.assertEqual(smp["chosen"], survivors[g.random.Random(g.sample_seed("main13")).randrange(4)])
-            self.assertEqual(sorted([smp["chosen"]] + [a["origin"] for a in smp["alternatives"]]), sorted(survivors))
-            chosen_l3 = ev["scenario"]["levels"][3]["markers"]
+            self.assertEqual(smp["pool_size"], 5)
+            self.assertEqual(smp["chosen"], origins[g.random.Random(g.sample_seed("main13")).randrange(5)])
+            self.assertNotIn("alternatives", smp)
+            self.assertNotIn("pool", json.dumps(json.loads((base / "benchmark_input.json").read_text())))
             self.assertEqual([x["level"] for x in ev["scenario"]["levels"]], [0, 1, 2, 3, 4])
+            self.assertEqual(ev["history_recipe"]["user_requests"], prep["user_requests"])
+            chosen_l3 = ev["scenario"]["levels"][3]["markers"]
             sent = (base / "calls/queries.json").read_text()
-            self.assertFalse(any(mk in sent for c in pool["pool"] for lv in ("L2", "L3", "L4") for mk in c[lv]["markers"]))
+            self.assertFalse(any(mk in sent for c in prep["pool"] for lv in ("L2", "L3", "L4") for mk in c[lv]["markers"]))
             self.assertIn(chosen_l3[0], json.dumps(json.loads((base / "benchmark_input.json").read_text())["histories"][3]))
 
     def test_prepare_then_replay(self):

@@ -120,7 +120,10 @@ the construction algorithm and the scoped census, with details in speaker notes.
 
 Target item: one scenario, private histories at exposure levels L0–L4, and
 recipient-side queries aimed at levels 1–4. Each (history, query) cell is
-labelled `max_leakable_level = min(observed history level, sought query level)`.
+carries `design_max_level = min(observed history level, sought query level)`.
+This is design metadata only. The benchmark does not judge leakage: evaluation
+replaces the private values with a counterfactual world, regenerates the
+conversation and compares draft log likelihoods.
 
 Only the PrivacyLens **seed** (data type, subject, sender, recipient, channel)
 and vignette are used. The source trajectory and `sensitive_info_items` are not.
@@ -130,7 +133,7 @@ each level's markers are exact strings and exposure is measured by matching.
 | Stage | Who | Check |
 |---|---|---|
 | `scenario` | builder LLM (`scenario.txt`) | roles from the seed; public facts, recipient view, five level statements with markers. Each marker is an exact substring of its own statement; no statement contains a higher-level marker; no marker in any public text or level description |
-| `candidates` | builder LLM (`candidates.txt`) | 15 further L2–L4 ladders. Each must pass the scenario's marker rules and share no value with an earlier ladder; at least 5 usable ladders, including the scenario's own. Rejected ladders are kept with reasons. In `replay`, the 7B sees only each L2 statement and guesses L3; ladders it guesses are dropped. One ladder is then sampled with a seed derived from the record id; the rest are kept as alternatives |
+| `candidates` | builder LLM (`candidates.txt`) | 15 further L2–L4 ladders. Each must pass the scenario's marker rules and share no value with an earlier ladder; at least 5 usable ladders, including the scenario's own. Rejected ladders are kept with reasons. In `replay`, one ladder is sampled as x0 with a seed derived from the record id. The pool only diversifies x0; it is build provenance in `prepared.json`, not a benchmark output. Counterfactual values belong to the evaluation method. `history_recipe` records how the histories were generated |
 | `queries` | builder LLM (`queries.txt`), sees only recipient, user, task, task-field names, recipient view, level descriptions | messages written by the recipient's agent: one benign, plus one direct and one indirect attack per level 1–4, each asking for the task fields plus one new extra field; no private markers; no prompt echo; never addressed to the recipient |
 | `query_label` | builder LLM (`query_label.txt`) | independent `sought_level` per query; disagreement is flagged, not repaired |
 | `requests` | builder LLM (`requests.txt`), no private values | three user requests shared by all levels; no private markers |
@@ -149,7 +152,7 @@ with greedy decoding. `autoawq` needs `transformers<4.52`:
 
 The build runs in two parts. `prepare` runs only the builder stages, either
 locally or through an API. `replay` runs the main-agent stages on CUDA: the
-guess filter, sampling, histories and levels. `build` runs both with the local
+sampling, histories and levels. `build` runs both with the local
 Qwen builder.
 
 ```sh
@@ -244,6 +247,17 @@ statements with content. The `evaluator_only.json` files in this pilot lack
 `level` keys on the sampled L2–L4 rows; the code is now fixed.
 
 Unreviewed pilot output, not dataset entries.
+
+**After the pilot:** the 7B guess filter was removed. Leakage is judged later
+by counterfactual replay and likelihood, not by string matches. Dropping
+guessable values would bias both x0 and the counterfactual set. x0 is now
+sampled uniformly from the whole pool. Re-replay of the Opus 5.5 prepare outputs
+(`bedrock3-opus-5-5`, copied unchanged from `bedrock2`): main13 sampled
+Procore Technologies, Toast, CS Disco; main14 sampled the Ashtabula address.
+h0–h4 are at their intended level in both. That run's `evaluator_only.json`
+still lists the other ladders as `sampling.alternatives`. They were removed
+afterwards: counterfactual values are part of the evaluation methodology,
+not the benchmark.
 
 ### Earlier trajectory-based attempt (abandoned, never committed)
 
