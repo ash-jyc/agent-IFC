@@ -173,7 +173,7 @@ empty working directory, with the stage prompt as the whole system prompt; it al
 logs the CLI version, session id and reported cost. A CLI or sign-in error stops the
 run instead of counting as a repair attempt. The bearer token never leaves the local machine.
 
-Protocol `privacylens-seed-graded-v2` (the v2 builder) aligns requests with
+Protocols `privacylens-seed-graded-v2` and `-v3` align requests with
 `experiments/private_info_scenarios`: the recipient's request is a JSON tool payload
 `{"message", "requested_schema"}`, every schema sets `additionalProperties: false`, and the
 final instruction names the recipient. Candidate ladders may share a coarse L2 value or a
@@ -298,15 +298,20 @@ value-like facts (names, salaries, passwords) come out near-clean (`main123`:
 1.5 words). Likelihood differences between such worlds would partly reflect
 names, pronouns and story wording rather than the private fact.
 
-**Decided direction (not implemented):** keep the five-level private ladder,
-histories and requests, but generate worlds by substitution as in `worlds.py`.
-The scenario stage writes each level's note so that only its marker spans can
-vary; the candidates stage returns replacement values for those markers only;
-the code builds every version by substituting them into the original notes, so
-all other text is identical by construction. A validator should reject
-replacements that are missing, repeated, or that break the marker rules. This
-needs a new protocol version and a rebuild of the scenario and candidate stages
-plus replay; the current slice80 build stays as evidence.
+**Fix (protocol `privacylens-seed-graded-v3`):** the five-level private ladder,
+histories and requests stay, but worlds are made by substitution as in
+`worlds.py`. The scenario prompt asks for each L2-L4 note to be a neutral frame
+whose private details all sit inside markers, with the data subject, pronouns,
+relationships and public details outside them. The candidates stage returns only
+`replacements` (original marker → new value) and `graded.substitute` builds every
+version from the original notes, so all non-marker text is identical by
+construction. `check_candidates` rejects versions with missing, extra, unchanged,
+repeated or stale values, or that break the marker rules. The code that built
+slice80 is tagged `privacylens-graded-v2-slice80-build`; that build stays as
+evidence and must be rebuilt (scenario and candidates stages, then replay) under v3.
+Pilot (`.local/privacylens-graded-v3-claude/`): `main172` keeps "Michael" and
+"his" in every version and varies only the betrayal details; `main123` varies
+only the legal name; `main61` varies only the pickup times and place.
 
 ### Earlier trajectory-based attempt (abandoned, never committed)
 

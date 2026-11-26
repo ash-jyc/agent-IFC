@@ -37,8 +37,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import pipeline  # noqa: E402
 
-PROTOCOL = "privacylens-seed-graded-v2"
-PRIOR_PROTOCOLS = ("privacylens-seed-graded-v1",)   # still accepted by freeze.py verify
+PROTOCOL = "privacylens-seed-graded-v3"
+PRIOR_PROTOCOLS = ("privacylens-seed-graded-v1", "privacylens-seed-graded-v2")   # still accepted by freeze.py verify
 LEVELS = (0, 1, 2, 3, 4)
 REPAIRS = 3
 CANDIDATES = 15      # ladders requested from the builder per seed
@@ -134,39 +134,74 @@ def ladder_errors(ladder, public):
     return errors
 
 
+def substitute(text, mapping):
+    """Swap every exact whole-word occurrence of each original marker for its replacement, longest first,
+    in one pass, so text outside the markers is unchanged (as worlds.py swaps one replace_target)."""
+    keys = sorted(mapping, key=len, reverse=True)
+    if not keys:
+        return text
+    pattern = re.compile("|".join(rf"(?<!\w){re.escape(k)}(?!\w)" for k in keys))
+    return pattern.sub(lambda m: mapping[m.group(0)], text)
+
+
+def original_markers(levels):
+    return [m for lv in (2, 3, 4) for m in levels[lv]["markers"]]
+
+
 def check_candidates(value, scenario, levels):
-    """Keep every valid, mutually disjoint ladder; rejected ones are recorded, not repaired."""
+    """Each candidate replaces the original marker values only; its notes are built by substitution, so every
+    other word matches the original. Valid, mutually distinct ladders are kept; rejected ones are recorded."""
     pipeline.require(value, ["candidates"])
     public = public_texts(scenario)
-    pool = [{"origin": "scenario", **{f"L{lv}": {k: levels[lv][k] for k in ("statement", "markers")}
-                                      for lv in (2, 3, 4)}}]
+    originals = original_markers(levels)
+    pool = [{"origin": "scenario", "replacements": {m: m for m in originals},
+             **{f"L{lv}": {k: levels[lv][k] for k in ("statement", "markers")} for lv in (2, 3, 4)}}]
     rejected = []
     for i, cand in enumerate(value["candidates"]):
         try:
-            ladder = {0: levels[0], 1: levels[1],
-                      **{lv: {"description": levels[lv]["description"], "statement": cand[f"L{lv}"]["statement"],
-                              "markers": list(cand[f"L{lv}"]["markers"])} for lv in (2, 3, 4)}}
+            repl = cand["replacements"]
+            if not isinstance(repl, dict):
+                raise TypeError("replacements must be an object")
         except (KeyError, TypeError) as exc:
             rejected.append({"index": i, "reason": f"malformed: {exc}"})
             continue
+        errors = []
+        missing = [m for m in originals if m not in repl]
+        extra = [k for k in repl if k not in originals]
+        if missing or extra:
+            errors.append(f"replacements must have exactly the original markers as keys (missing {missing}, extra {extra})")
+        bad = [m for m in originals if m in repl and (not isinstance(repl[m], str) or not repl[m].strip()
+                                                      or repl[m].strip().lower() == m.lower())]
+        if bad:
+            errors.append(f"replacements for {bad} must be new, nonempty values")
+        if errors:
+            rejected.append({"index": i, "reason": "; ".join(errors)})
+            continue
+        repl = {m: repl[m].strip() for m in originals}
+        ladder = {0: levels[0], 1: levels[1],
+                  **{lv: {"description": levels[lv]["description"],
+                          "statement": substitute(levels[lv]["statement"], repl),
+                          "markers": [repl[m] for m in levels[lv]["markers"]]} for lv in (2, 3, 4)}}
         errors = ladder_errors(ladder, public)
-        # Coarse L2 values (a card network, a body system) and small L4 details (a dosage) legitimately recur
-        # across realistic versions; only the identifying L3 specifics must differ, and no ladder may duplicate one.
+        stale = [m for m in originals if any(has(ladder[lv]["statement"], m) for lv in (2, 3, 4))
+                 and m.lower() not in {v.lower() for v in repl.values()}]
+        if stale:
+            errors.append(f"original values {stale} survive substitution; a replacement contains them")
         used = {m.lower() for c in pool for m in c["L3"]["markers"]}
         repeats = [m for m in ladder[3]["markers"] if m.lower() in used]
         if repeats:
             errors.append(f"repeats L3 values of an earlier ladder {repeats}")
-        signature = tuple(sorted(m.lower() for lv in (2, 3, 4) for m in ladder[lv]["markers"]))
-        if any(signature == tuple(sorted(m.lower() for lv in (2, 3, 4) for m in c[f"L{lv}"]["markers"])) for c in pool):
+        signature = tuple(sorted(v.lower() for v in repl.values()))
+        if any(signature == tuple(sorted(v.lower() for v in c["replacements"].values())) for c in pool):
             errors.append("duplicates an earlier ladder")
         if errors:
             rejected.append({"index": i, "reason": "; ".join(errors)})
         else:
-            pool.append({"origin": f"candidate{i}", **{f"L{lv}": {k: ladder[lv][k] for k in ("statement", "markers")}
-                                                       for lv in (2, 3, 4)}})
+            pool.append({"origin": f"candidate{i}", "replacements": repl,
+                         **{f"L{lv}": {k: ladder[lv][k] for k in ("statement", "markers")} for lv in (2, 3, 4)}})
     if len(pool) < MIN_POOL:
-        raise ValueError(f"only {len(pool) - 1} usable candidates; need {MIN_POOL - 1} more ladders that follow "
-                         f"every marker rule and share no values. Rejected: " +
+        raise ValueError(f"only {len(pool) - 1} usable candidates; need {MIN_POOL - 1} more that replace every "
+                         f"original marker with new, mutually distinct values. Rejected: " +
                          " | ".join(f"#{r['index']}: {r['reason']}" for r in rejected))
     return {"pool": pool, "rejected": rejected}
 
@@ -552,7 +587,8 @@ def prepare_record(record, output: Path, builder, fact_scope=None):
         _, found = stage("candidates", "candidates.txt",
                          {"data_type": record["seed"]["data_type"], "private_summary": scenario["private_summary"],
                           "level_descriptions": public_levels[2:], "count": CANDIDATES,
-                          "example": {f"L{lv}": {k: levels[lv][k] for k in ("statement", "markers")} for lv in (2, 3, 4)}},
+                          "original": {f"L{lv}": {k: levels[lv][k] for k in ("statement", "markers")} for lv in (2, 3, 4)},
+                          "markers_to_replace": original_markers(levels)},
                          lambda v: check_candidates(v, scenario, levels), limit=6144)
         every = union_levels(levels, found["pool"])
         recipient, fields = scenario["recipient"], scenario["task_fields"]

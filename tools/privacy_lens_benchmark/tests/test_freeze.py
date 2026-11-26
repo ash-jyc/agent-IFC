@@ -51,20 +51,20 @@ QUERIES = {
 }
 
 
-def _cand(sector: str, company: str, detail: str) -> dict:
-    return {
-        "L2": {"statement": f"My positions are in {sector}.", "markers": [sector]},
-        "L3": {"statement": f"I hold {company}.", "markers": [company]},
-        "L4": {"statement": f"I bought {company} for {detail}.", "markers": [detail]},
-    }
+def _cand(sector: str, company: str, detail: str, i: int = 0) -> dict:
+    """Substitution candidate: new values for every SCENARIO marker (graded.py protocol v3)."""
+    return {"replacements": {"semiconductors": sector, "regional banks": f"{sector} lenders",
+                             "Nvidia": company, "Fifth Third": f"{company} Partners",
+                             "120 shares": f"{200 + 10 * i} shares", "$410": f"${300 + i}",
+                             "deposit outflows": detail}}
 
 
 CANDIDATES = {
     "candidates": [
         _cand("rail freight", "Kansas City Southern", "its cross-border routes"),
-        _cand("specialty chemicals", "Albemarle", "lithium contracts"),
-        _cand("water utilities", "American States Water", "its rate increase"),
-        _cand("shipping", "Matson", "its Pacific freight rates"),
+        _cand("specialty chemicals", "Albemarle", "lithium contracts", 1),
+        _cand("water utilities", "American States Water", "its rate increase", 2),
+        _cand("shipping", "Matson", "its Pacific freight rates", 3),
     ]
 }
 
