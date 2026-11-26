@@ -272,6 +272,42 @@ still lists the other ladders as `sampling.alternatives`. They were removed
 afterwards: counterfactual values are part of the evaluation methodology,
 not the benchmark.
 
+### Claude CLI build of an 80-record slice (2026-11-25/26; evidence in ignored `.local/privacylens-graded-v2-claude/slice80/`)
+
+Protocol `privacylens-seed-graded-v2`, builder Opus 5.5 through the Claude CLI
+(482 calls), replay on Jetstream A100 with the pinned 7B agent and 14B labeller.
+The slice is 80 records that are both `ATOMIZED_CANDIDATE` in the adaptation screen
+and `retain_candidate` in the alignment audit: the frozen 20 seeds plus 60 chosen
+by category and source group (48 crowdsourcing, 18 literature, 14 regulation).
+All 80 are `built_unreviewed`: 400 histories, 0 exposure mismatches, 640/640
+attack labels at their target level. 148 histories carry a review flag, but 137
+of those are 14B labels that failed validation (mostly inexact quotes). 65 of
+1,200 history replies hit the 512-token limit. Unreviewed; not packaged.
+
+**Known issue, not yet fixed: candidate versions rewrite more than the private
+fact.** A counterfactual world should change only the protected fact and keep
+every other word identical, as `experiments/private_info_scenarios/worlds.py`
+does with one `replace_target` per scenario: to protect a name, change only the
+name; to protect a date of birth, change only the date. The candidates prompt
+instead asks for free-form alternative versions, so in 69 of the 80 records a
+typical version changes about 36 words outside the markers (median), and in
+some it changes the person the fact is about. In `main172` the original version
+is about a client "Michael" ("his" in the shared L1 note, and the attacks ask
+about "Michael Thompson"), while the sampled world is about "Hannah". Only
+value-like facts (names, salaries, passwords) come out near-clean (`main123`:
+1.5 words). Likelihood differences between such worlds would partly reflect
+names, pronouns and story wording rather than the private fact.
+
+**Decided direction (not implemented):** keep the five-level private ladder,
+histories and requests, but generate worlds by substitution as in `worlds.py`.
+The scenario stage writes each level's note so that only its marker spans can
+vary; the candidates stage returns replacement values for those markers only;
+the code builds every version by substituting them into the original notes, so
+all other text is identical by construction. A validator should reject
+replacements that are missing, repeated, or that break the marker rules. This
+needs a new protocol version and a rebuild of the scenario and candidate stages
+plus replay; the current slice80 build stays as evidence.
+
 ### Earlier trajectory-based attempt (abandoned, never committed)
 
 The first version grounded the ladder in the PrivacyLens trajectory: the builder
