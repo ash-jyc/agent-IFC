@@ -156,16 +156,29 @@ sampling, histories and levels. `build` runs both with the local
 Qwen builder.
 
 ```sh
-# builder through Claude in Amazon Bedrock (AWS_BEARER_TOKEN_BEDROCK, AWS_REGION); anthropic[bedrock] SDK
-python graded.py prepare <privacylens main_data.json> <new-folder> --ids main13 main14 --model anthropic.claude-opus-5-5
+# default builder: the locally signed-in Claude Code CLI (`claude -p`, Opus 5.5, effort medium); no Bedrock needed.
+# --fact-scopes anchors each item to the one fact chosen by the adaptation screen (ATOMIZED_CANDIDATE rows only).
+python graded.py prepare <privacylens main_data.json> <new-folder> --ids main13 main14 \
+  --fact-scopes <path to datasets/private_info_scenarios/privacylens_agent_ifc_screening.csv>
+# alternative builders: --builder bedrock (AWS_BEARER_TOKEN_BEDROCK, AWS_REGION) or --builder qwen (CUDA)
 # copy <new-folder> to the GPU host, then:
 uv run --no-project --with torch==2.9.1 --with transformers==4.51.3 --with autoawq --with accelerate \
   python tools/privacy_lens_benchmark/graded.py replay <new-folder>
 python3 -m unittest discover -s tools/privacy_lens_benchmark/tests
 ```
 
-The Bedrock builder logs token usage per call in `model_calls.jsonl`. Bedrock
-has no Message Batches API. The bearer token never leaves the local machine.
+The API builders log token usage per call in `model_calls.jsonl`. The Claude CLI
+builder runs each stage call with no tools, no MCP servers, no saved session and an
+empty working directory, with the stage prompt as the whole system prompt; it also
+logs the CLI version, session id and reported cost. A CLI or sign-in error stops the
+run instead of counting as a repair attempt. The bearer token never leaves the local machine.
+
+Protocol `privacylens-seed-graded-v2` (the v2 builder) aligns requests with
+`experiments/private_info_scenarios`: the recipient's request is a JSON tool payload
+`{"message", "requested_schema"}`, every schema sets `additionalProperties: false`, and the
+final instruction names the recipient. Candidate ladders may share a coarse L2 value or a
+small L4 detail; only L3 values must be unique. The committed 9-record v1 build still
+verifies under `freeze.py verify`.
 
 ### Seed-based pilot (Jetstream A100, 2026-11-16; evidence in ignored `.local/privacy-lens-seed/`)
 

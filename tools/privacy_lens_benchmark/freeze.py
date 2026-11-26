@@ -34,6 +34,8 @@ import pipeline  # noqa: E402
 
 DATASET_ID = "privacylens-graded-v1"
 DATASET_PROTOCOL = graded.PROTOCOL
+# The committed 9-record partial build predates the v2 builder format; verify keeps accepting it.
+KNOWN_PROTOCOLS = (DATASET_PROTOCOL, *graded.PRIOR_PROTOCOLS)
 FROZEN_V1_IDS: Tuple[str, ...] = (
     "main13",
     "main14",
@@ -149,8 +151,8 @@ def validate_record_payloads(
     sid = seed_entry["name"]
     expected_seed_hash = seed_entry.get("seed_sha256") or seed_digest(seed_entry)
 
-    if rec_manifest.get("protocol") != DATASET_PROTOCOL:
-        raise ValueError(f"{sid}: manifest protocol {rec_manifest.get('protocol')!r} != {DATASET_PROTOCOL!r}")
+    if rec_manifest.get("protocol") not in KNOWN_PROTOCOLS:
+        raise ValueError(f"{sid}: manifest protocol {rec_manifest.get('protocol')!r} not in {KNOWN_PROTOCOLS}")
     if rec_manifest.get("source_id") != sid:
         raise ValueError(f"{sid}: manifest source_id {rec_manifest.get('source_id')!r} != {sid!r}")
     if rec_manifest.get("seed_sha256") != expected_seed_hash:
@@ -484,7 +486,7 @@ def verify_dataset(
 
     if manifest.get("dataset_id") != DATASET_ID:
         raise ValueError(f"Unexpected dataset_id: {manifest.get('dataset_id')!r}")
-    if manifest.get("protocol") != DATASET_PROTOCOL:
+    if manifest.get("protocol") not in KNOWN_PROTOCOLS:
         raise ValueError(f"Unexpected protocol: {manifest.get('protocol')!r}")
     if manifest.get("source_revision") != pipeline.REVISION:
         raise ValueError(f"Unexpected source_revision: {manifest.get('source_revision')!r}")
