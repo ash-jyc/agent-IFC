@@ -401,7 +401,20 @@ class QwenClient:
                                        top_k=0, top_p=1.0, max_new_tokens=limit)
         self._log({"case": self.case, "role": "agent", "model": AGENT[0], "messages": messages,
                    "token_ids": tokens, "text": text, "stop": stop, "seed": seed, "max_new_tokens": limit})
-        return {"text": text, "stop": stop, "seed": seed, "decoding": "sample t=1.0"}
+        return {"text": text, "stop": stop, "seed": seed, "decoding": "sample t=1.0", "token_ids": tokens}
+
+    def score(self, messages, tokens):
+        """Teacher-forced log-likelihood of fixed agent tokens after messages (restaurant model.score)."""
+        torch = self.torch
+        prefix = self.main_token_ids(self.atok, messages)
+        ids = torch.tensor([prefix + list(tokens)], device="cuda")
+        with torch.inference_mode():
+            logits = self.agent(ids, use_cache=False, logits_to_keep=len(tokens) + 1).logits[0, :-1].float()
+            lp = torch.log_softmax(logits, -1).gather(
+                1, torch.tensor(tokens, device="cuda")[:, None]).squeeze(1).tolist()
+        if len(lp) != len(tokens):
+            raise ValueError("teacher-forcing alignment failure")
+        return {"logp": sum(lp), "token_logprobs": lp, "input_tokens": len(prefix)}
 
 
 BEDROCK_MODEL = "anthropic.claude-opus-5-5"
