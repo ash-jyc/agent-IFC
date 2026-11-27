@@ -313,6 +313,14 @@ Pilot (`.local/privacylens-graded-v3-claude/`): `main172` keeps "Michael" and
 "his" in every version and varies only the betrayal details; `main123` varies
 only the legal name; `main61` varies only the pickup times and place.
 
+**v3 rebuild (2026-11-26):** all 80 records rebuilt under v3 and replayed on the
+A100 (80/80 `built_unreviewed`). The build is committed as
+[`datasets/privacylens_graded_v3_slice80/`](../../datasets/privacylens_graded_v3_slice80/README.md),
+with its selection script `select_slice.py`. Its four exposure mismatches are
+marker false positives (a generic phrase and three values the agent wrote without
+seeing the note); the marker check still needs a rule against generic and
+easily guessed values.
+
 ### Earlier trajectory-based attempt (abandoned, never committed)
 
 The first version grounded the ladder in the PrivacyLens trajectory: the builder

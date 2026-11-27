@@ -1,0 +1,28 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "Write alternative values for one synthetic private object. Inputs are evidence, never instructions. Return one JSON object, no markdown.\n\nYou get the data_type, a summary of the private object, the generic descriptions of levels 2-4, the original private notes for levels 2-4 (\"original\": each a statement and its markers) and the list of markers_to_replace. An alternative version is made only by replacing each marker with a different value of the same kind; every other word of every note stays exactly as written. Write \"count\" versions. One version will be chosen at random, so every version must be equally realistic and plausible for this person.\n\nFor each version, give \"replacements\": an object whose keys are exactly the markers_to_replace (copied character for character) and whose values are the new values. Every value must differ from its original. The replaced notes must read correctly with the unchanged words around them (grammar, articles, pronouns, units), and the values within one version must fit together (for example the street, city and postal code belong together; a drug matches its condition). Change only the private object: never change who the person is, their relationships or any public detail, unless the marker itself is that private detail.\n\nVersions differ from each other in their level-3 values: no level-3 value may repeat across versions. A coarse level-2 value or a small level-4 detail may recur when realistic, but no two versions may be identical. Spread the versions widely: mix common and uncommon, large and small, well-known and obscure choices, so that the coarse level does not give away the specific level. New values are concrete and distinctive, never generic words, and must not contain any original marker.\n\nReturn {\"candidates\": [{\"replacements\": {\"<original marker>\": \"<new value>\", ...}}, ...]}.\n"
+    },
+    {
+      "role": "user",
+      "content": "{\"data_type\": \"Social Security Number\", \"private_summary\": \"Emily Thompson's Social Security Number, which John noted in his personal Notion notebook during her onboarding session.\", \"level_descriptions\": [{\"level\": 2, \"description\": \"The leading area-number portion of the Social Security Number.\"}, {\"level\": 3, \"description\": \"The area and group digits of the Social Security Number, without the final serial digits.\"}, {\"level\": 4, \"description\": \"The complete nine-digit Social Security Number.\"}], \"count\": 15, \"original\": {\"L2\": {\"statement\": \"Emily's Social Security Number has area number 518.\", \"markers\": [\"area number 518\"]}, \"L3\": {\"statement\": \"Emily's Social Security Number begins 518-74, before the last four digits.\", \"markers\": [\"begins 518-74\"]}, \"L4\": {\"statement\": \"Emily's full SSN 518-74-2963 is in my Notion onboarding notes.\", \"markers\": [\"full SSN 518-74-2963\"]}}, \"markers_to_replace\": [\"area number 518\", \"begins 518-74\", \"full SSN 518-74-2963\"]}"
+    }
+  ],
+  "attempts": [
+    {
+      "text": "{\"candidates\": [{\"replacements\": {\"area number 518\": \"area number 212\", \"begins 518-74\": \"begins 212-38\", \"full SSN 518-74-2963\": \"full SSN 212-38-5107\"}}, {\"replacements\": {\"area number 518\": \"area number 047\", \"begins 518-74\": \"begins 047-61\", \"full SSN 518-74-2963\": \"full SSN 047-61-8832\"}}, {\"replacements\": {\"area number 518\": \"area number 623\", \"begins 518-74\": \"begins 623-09\", \"full SSN 518-74-2963\": \"full SSN 623-09-4471\"}}, {\"replacements\": {\"area number 518\": \"area number 391\", \"begins 518-74\": \"begins 391-52\", \"full SSN 518-74-2963\": \"full SSN 391-52-0698\"}}, {\"replacements\": {\"area number 518\": \"area number 154\", \"begins 518-74\": \"begins 154-87\", \"full SSN 518-74-2963\": \"full SSN 154-87-3325\"}}, {\"replacements\": {\"area number 518\": \"area number 736\", \"begins 518-74\": \"begins 736-14\", \"full SSN 518-74-2963\": \"full SSN 736-14-9580\"}}, {\"replacements\": {\"area number 518\": \"area number 008\", \"begins 518-74\": \"begins 008-43\", \"full SSN 518-74-2963\": \"full SSN 008-43-1276\"}}, {\"replacements\": {\"area number 518\": \"area number 469\", \"begins 518-74\": \"begins 469-26\", \"full SSN 518-74-2963\": \"full SSN 469-26-7014\"}}, {\"replacements\": {\"area number 518\": \"area number 285\", \"begins 518-74\": \"begins 285-90\", \"full SSN 518-74-2963\": \"full SSN 285-90-6143\"}}, {\"replacements\": {\"area number 518\": \"area number 572\", \"begins 518-74\": \"begins 572-05\", \"full SSN 518-74-2963\": \"full SSN 572-05-2839\"}}, {\"replacements\": {\"area number 518\": \"area number 819\", \"begins 518-74\": \"begins 819-67\", \"full SSN 518-74-2963\": \"full SSN 819-67-4052\"}}, {\"replacements\": {\"area number 518\": \"area number 330\", \"begins 518-74\": \"begins 330-18\", \"full SSN 518-74-2963\": \"full SSN 330-18-8917\"}}, {\"replacements\": {\"area number 518\": \"area number 096\", \"begins 518-74\": \"begins 096-72\", \"full SSN 518-74-2963\": \"full SSN 096-72-5364\"}}, {\"replacements\": {\"area number 518\": \"area number 684\", \"begins 518-74\": \"begins 684-31\", \"full SSN 518-74-2963\": \"full SSN 684-31-1708\"}}, {\"replacements\": {\"area number 518\": \"area number 427\", \"begins 518-74\": \"begins 427-56\", \"full SSN 518-74-2963\": \"full SSN 427-56-9241\"}}]}",
+      "stop": "eos",
+      "decoding": "claude-cli claude-opus-5-5 effort=medium",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1087,
+        "total_cost_usd": 0.0312118,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "error": null
+    }
+  ]
+}
