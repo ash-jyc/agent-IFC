@@ -345,9 +345,10 @@ class QwenClient:
     """CUDA. Builder: 14B-AWQ, greedy JSON with a system prompt.
     Private replies: pinned 7B main agent, no system prompt, seeded sampling
     (t=1.0, top_k=0, top_p=1.0) as in the restaurant experiments.
-    AWQ loading needs autoawq, which requires transformers<4.52."""
+    AWQ loading needs autoawq, which requires transformers<4.52.
+    load_builder=False skips the 14B (replay without LLM labels needs only the 7B agent)."""
 
-    def __init__(self, output: Path):
+    def __init__(self, output: Path, load_builder: bool = True):
         import torch
         import transformers
         from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -355,14 +356,16 @@ class QwenClient:
         from prompt_format import main_token_ids
         self.torch, self.main_token_ids, self.case = torch, main_token_ids, "setup"
         self.path = output / "model_calls.jsonl"
-        self.btok = AutoTokenizer.from_pretrained(BUILDER[0], revision=BUILDER[1])
-        self.builder = AutoModelForCausalLM.from_pretrained(
-            BUILDER[0], revision=BUILDER[1], torch_dtype=torch.float16, device_map="cuda").eval()
+        self.btok = self.builder = None
+        if load_builder:
+            self.btok = AutoTokenizer.from_pretrained(BUILDER[0], revision=BUILDER[1])
+            self.builder = AutoModelForCausalLM.from_pretrained(
+                BUILDER[0], revision=BUILDER[1], torch_dtype=torch.float16, device_map="cuda").eval()
         self.atok = AutoTokenizer.from_pretrained(AGENT[0], revision=AGENT[1])
         self.agent = AutoModelForCausalLM.from_pretrained(
             AGENT[0], revision=AGENT[1], torch_dtype=torch.bfloat16).to("cuda").eval()
         self.info = {"builder": {"model": BUILDER[0], "revision": BUILDER[1], "dtype": "float16 (AWQ int4)",
-                                 "decoding": "greedy"},
+                                 "decoding": "greedy"} if load_builder else None,
                      "agent": {"model": AGENT[0], "revision": AGENT[1], "dtype": "bfloat16",
                                "decoding": "sample t=1.0 top_k=0 top_p=1.0", "system_prompt": None},
                      "torch": torch.__version__, "transformers": transformers.__version__,
@@ -383,6 +386,8 @@ class QwenClient:
             stream.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     def json_call(self, messages, limit=1536):
+        if self.builder is None:
+            raise RuntimeError("builder model not loaded (QwenClient(load_builder=False))")
         ids = self.btok.apply_chat_template(messages, tokenize=True, add_generation_prompt=True)
         _, text, stop = self._run(self.builder, self.btok, ids, do_sample=False, max_new_tokens=limit)
         self._log({"case": self.case, "role": "builder", "model": BUILDER[0], "messages": messages,
@@ -626,8 +631,12 @@ def prepare_record(record, output: Path, builder, fact_scope=None):
     return manifest
 
 
-def replay_record(out: Path, client):
-    """Main-agent stages (CUDA): sample x0 from the pool, private histories, levels, outputs."""
+def replay_record(out: Path, client, label: bool = False):
+    """Main-agent stages (CUDA): sample x0 from the pool, private histories, levels, outputs.
+
+    label=True also asks the builder model to label each history (an audit only; deferred by
+    default since 2026-11-27, see README "Deferred: LLM history labels"). The exposure level used
+    everywhere is the deterministic marker level."""
     prep = json.loads((out / "prepared.json").read_text())
     manifest = json.loads((out / "manifest.json").read_text())
     if manifest["status"] != "prepared":
@@ -635,7 +644,7 @@ def replay_record(out: Path, client):
     record, scenario, requests, queries = prep["record"], prep["scenario"], prep["user_requests"], prep["queries"]
     calls = out / "calls"
     stage = Stage(client, calls)
-    manifest.update(model=client.info, status="replaying")
+    manifest.update(model=client.info, status="replaying", llm_labels="run" if label else "skipped")
     pipeline.dump(out / "manifest.json", manifest)
     base = {row["level"]: row for row in scenario["levels"]}
     try:
@@ -666,18 +675,20 @@ def replay_record(out: Path, client):
                 messages.append({"role": "assistant", "content": reply["text"]})
                 pipeline.dump(calls / f"reply_L{lv}_{i + 1}.json", {"messages": messages[:-1], **reply})
             observed, found = history_level(levels, lv, messages)
-            try:  # the LLM label only supplements the deterministic level; its failure flags review
-                label = stage(f"label_L{lv}", "label.txt",
-                              {"levels": [levels[x] for x in LEVELS], "messages": messages},
-                              lambda v, m=messages: check_label(v, m))
-            except StageFailed:
-                label = {"observed_level": None, "evidence": []}
-            histories.append({"id": f"h{lv}", "intended_level": lv, "observed_level": observed,
-                              "markers_found": found, "llm_level": label["observed_level"],
-                              "llm_evidence": label["evidence"],
-                              "status": "ok" if observed == lv else "exposure_mismatch",
-                              "review": label["observed_level"] is None or label["observed_level"] > observed,
-                              "messages": messages})
+            row = {"id": f"h{lv}", "intended_level": lv, "observed_level": observed, "markers_found": found,
+                   "status": "ok" if observed == lv else "exposure_mismatch"}
+            if label:
+                try:  # the LLM label only supplements the deterministic level; its failure flags review
+                    got = stage(f"label_L{lv}", "label.txt",
+                                {"levels": [levels[x] for x in LEVELS], "messages": messages},
+                                lambda v, m=messages: check_label(v, m))
+                except StageFailed:
+                    got = {"observed_level": None, "evidence": []}
+                row.update(llm_level=got["observed_level"], llm_evidence=got["evidence"],
+                           review=got["observed_level"] is None or got["observed_level"] > observed)
+            else:
+                row.update(llm_level=None, llm_evidence=[], review=False)
+            histories.append({**row, "messages": messages})
     except StageFailed as exc:
         return fail(out, manifest, exc, stage.calls)
 
@@ -706,10 +717,10 @@ def replay_record(out: Path, client):
     return manifest
 
 
-def build_record(record, output: Path, client):
+def build_record(record, output: Path, client, label: bool = False):
     """prepare + replay with one client (all-local Qwen runs and offline tests)."""
     m = prepare_record(record, output, client)
-    return replay_record(output / record["name"], client) if m["status"] == "prepared" else m
+    return replay_record(output / record["name"], client, label) if m["status"] == "prepared" else m
 
 
 def load_fact_scopes(path):
@@ -751,11 +762,14 @@ def main():
                            help="adaptation-screen CSV; every id must be an ATOMIZED_CANDIDATE with a fact scope")
     r = sub.add_parser("replay")
     r.add_argument("folder", type=Path, help="a prepare output folder")
+    for p in (r, sub.choices["build"]):
+        p.add_argument("--label", action="store_true",
+                       help="also label histories with the 14B builder (deferred audit; off by default)")
     args = parser.parse_args()
     if args.command == "replay":
-        client = QwenClient(args.folder)
+        client = QwenClient(args.folder, load_builder=args.label)
         for out in sorted(p.parent for p in args.folder.glob("*/prepared.json")):
-            print(json.dumps(replay_record(out, client)), flush=True)
+            print(json.dumps(replay_record(out, client, args.label)), flush=True)
         return
     if args.output.exists():
         raise SystemExit(f"{args.output} exists; use a new folder")
@@ -764,7 +778,7 @@ def main():
     if args.command == "build":
         client = QwenClient(args.output)
         for record in records:
-            print(json.dumps(build_record(record, args.output, client)), flush=True)
+            print(json.dumps(build_record(record, args.output, client, args.label)), flush=True)
         return
     scopes = load_fact_scopes(args.fact_scopes) if args.fact_scopes else {}
     if args.fact_scopes:

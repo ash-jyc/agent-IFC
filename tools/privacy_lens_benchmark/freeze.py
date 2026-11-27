@@ -378,6 +378,7 @@ def build_dataset(
                 {"name": sid, "seed": rec["seed"], "vignette": rec["vignette"]},
                 raw_run_dir,
                 client,
+                label=True,  # the frozen v1 build included 14B history labels
             )
             entry: Dict[str, Any] = {
                 "id": sid,

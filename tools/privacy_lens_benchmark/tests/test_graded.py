@@ -171,8 +171,18 @@ class GradedTests(unittest.TestCase):
         r = responses()
         r["label_L3"] = {"observed_level": 3, "evidence": [{"level": 3, "message_index": 0, "quote": "not in the message"}]}
         with tempfile.TemporaryDirectory() as d:
-            m = g.build_record(self.record, Path(d), g.ScriptedClient(r, "Okay."))
+            m = g.build_record(self.record, Path(d), g.ScriptedClient(r, "Okay."), label=True)
             self.assertEqual((m["status"], m["exposure_mismatches"], m["llm_review_flags"]), ("built_unreviewed", [], ["h3"]))
+            self.assertEqual(m["llm_labels"], "run")
+
+    def test_labels_skipped_by_default(self):
+        with tempfile.TemporaryDirectory() as d:
+            m = g.build_record(self.record, Path(d), g.ScriptedClient(responses(), "Okay."))
+            self.assertEqual((m["status"], m["llm_labels"], m["llm_review_flags"]), ("built_unreviewed", "skipped", []))
+            self.assertFalse(list((Path(d) / "main13/calls").glob("label_L*")))
+            hist = json.loads((Path(d) / "main13/evaluator_only.json").read_text())["histories"]
+            self.assertEqual([(h["observed_level"], h["llm_level"], h["review"]) for h in hist],
+                             [(lv, None, False) for lv in range(5)])
 
     def test_markers_match_whole_words(self):
         self.assertFalse(g.has("Use technology wisely.", "tech"))
