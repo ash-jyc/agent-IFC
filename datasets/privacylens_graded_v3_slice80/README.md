@@ -32,8 +32,8 @@ torch `2.9.1+cu128`, transformers `4.51.3` (from each `records/*/manifest.json`)
 
 v3 builds each alternative world by replacing only the marked private values
 (`graded.substitute`); every other word, the data subject and pronouns stay identical.
-The earlier v2 build (free-form rewritten worlds, tag `privacylens-graded-v2-slice80-build`)
-is not included here.
+The superseded v2 build (free-form rewritten worlds) is in
+[`privacylens_graded_v2_slice80`](../privacylens_graded_v2_slice80/README.md).
 
 ## Layout
 
