@@ -203,8 +203,8 @@ their L2 value with one alternative world, so those h2 contexts are identical.
 
 ### Deferred: LLM history labels (since 2026-11-27)
 
-`replay` no longer labels histories with an LLM unless `--label` is given, and then
-loads only the 7B agent. The current goal is the nats: drafts and their likelihood
+`replay` no longer labels histories with an LLM unless `--label` is given; without it,
+only the 7B agent is loaded. The current goal is the nats: drafts and their likelihood
 under each world, which need only histories, requests and the alternative values.
 The exposure level used everywhere is the deterministic marker level (manifest
 `llm_labels: "skipped"`, empty `llm_review_flags`). The v1/v2/v3 builds already
