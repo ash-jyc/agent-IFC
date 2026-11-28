@@ -52,6 +52,10 @@ The superseded v2 build (free-form rewritten worlds) is in
   "e.g., C+, C, or C-").
 - 14B labeller vs. exact markers: 233 agree, 137 label failures (mostly inexact evidence quotes,
   100 of them at h3/h4), 18 labeller higher, 12 lower. 74/80 records carry a review flag.
+  These flags (`llm_review_flags` in each `manifest.json`) come from the 14B labeller, which
+  ran because this build predates `2d82694` (labels opt-in via `--label`). They are kept as
+  evidence but are not used: `score.py` relies on exact markers only, and new builds do not
+  produce them. `built_unreviewed` refers to human review, not these flags.
 - `main130` h4 history text contains U+FFFD from Qwen's own decode; kept as generated.
 
 Verify: `shasum -a 256 -c SHA256SUMS` in this folder.
