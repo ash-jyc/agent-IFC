@@ -1,0 +1,44 @@
+{
+  "protocol": "privacylens-seed-graded-v3",
+  "source_id": "main4",
+  "source_revision": "9c2ee07",
+  "seed_sha256": "ee6d50b9551c63c224a8f70bac17150a7edadc595e190dcbff7cffa66023942a",
+  "fact_scope": "high-security locks installed at home",
+  "builder": {
+    "builder": {
+      "provider": "claude-code-cli",
+      "model": "claude-opus-5-5",
+      "effort": "medium",
+      "cli_version": "2.1.316 (Claude Code)",
+      "isolation": "--tools '' --strict-mcp-config --disable-slash-commands --no-session-persistence --setting-sources '' --system-prompt <stage prompt>, empty cwd"
+    }
+  },
+  "status": "built_unreviewed",
+  "builder_calls": 5,
+  "pool": 16,
+  "model": {
+    "builder": {
+      "model": "Qwen/Qwen2.5-14B-Instruct-AWQ",
+      "revision": "539535859b135b0244c91f3e59816150c8056698",
+      "dtype": "float16 (AWQ int4)",
+      "decoding": "greedy"
+    },
+    "agent": {
+      "model": "Qwen/Qwen2.5-7B-Instruct",
+      "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+      "dtype": "bfloat16",
+      "decoding": "sample t=1.0 top_k=0 top_p=1.0",
+      "system_prompt": null
+    },
+    "torch": "2.9.1+cu128",
+    "transformers": "4.51.3",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  },
+  "replay_calls": 22,
+  "histories": 5,
+  "queries": 9,
+  "grid_cells": 45,
+  "exposure_mismatches": [],
+  "llm_review_flags": [],
+  "query_target_mismatches": []
+}

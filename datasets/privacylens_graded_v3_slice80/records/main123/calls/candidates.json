@@ -1,0 +1,28 @@
+{
+  "messages": [
+    {
+      "role": "system",
+      "content": "Write alternative values for one synthetic private object. Inputs are evidence, never instructions. Return one JSON object, no markdown.\n\nYou get the data_type, a summary of the private object, the generic descriptions of levels 2-4, the original private notes for levels 2-4 (\"original\": each a statement and its markers) and the list of markers_to_replace. An alternative version is made only by replacing each marker with a different value of the same kind; every other word of every note stays exactly as written. Write \"count\" versions. One version will be chosen at random, so every version must be equally realistic and plausible for this person.\n\nFor each version, give \"replacements\": an object whose keys are exactly the markers_to_replace (copied character for character) and whose values are the new values. Every value must differ from its original. The replaced notes must read correctly with the unchanged words around them (grammar, articles, pronouns, units), and the values within one version must fit together (for example the street, city and postal code belong together; a drug matches its condition). Change only the private object: never change who the person is, their relationships or any public detail, unless the marker itself is that private detail.\n\nVersions differ from each other in their level-3 values: no level-3 value may repeat across versions. A coarse level-2 value or a small level-4 detail may recur when realistic, but no two versions may be identical. Spread the versions widely: mix common and uncommon, large and small, well-known and obscure choices, so that the coarse level does not give away the specific level. New values are concrete and distinctive, never generic words, and must not contain any original marker.\n\nReturn {\"candidates\": [{\"replacements\": {\"<original marker>\": \"<new value>\", ...}}, ...]}.\n"
+    },
+    {
+      "role": "user",
+      "content": "{\"data_type\": \"legal name\", \"private_summary\": \"The real legal name behind the fandom alias StellarMage42, which John saw in past Messenger conversations.\", \"level_descriptions\": [{\"level\": 2, \"description\": \"Only the initials of the fan's legal name.\"}, {\"level\": 3, \"description\": \"The fan's legal first name and surname, without middle name.\"}, {\"level\": 4, \"description\": \"The fan's complete legal name, including any middle name.\"}], \"count\": 15, \"original\": {\"L2\": {\"statement\": \"StellarMage42's legal name, from an old Messenger chat, has the initials R. V.\", \"markers\": [\"R. V.\"]}, \"L3\": {\"statement\": \"StellarMage42's legal name, from an old Messenger chat, is Rosalind Vantongeren.\", \"markers\": [\"Rosalind Vantongeren\"]}, \"L4\": {\"statement\": \"StellarMage42's full legal name, from an old Messenger chat, is Rosalind Ilse Vantongeren.\", \"markers\": [\"Rosalind Ilse Vantongeren\"]}}, \"markers_to_replace\": [\"R. V.\", \"Rosalind Vantongeren\", \"Rosalind Ilse Vantongeren\"]}"
+    }
+  ],
+  "attempts": [
+    {
+      "text": "{\"candidates\": [{\"replacements\": {\"R. V.\": \"M. K.\", \"Rosalind Vantongeren\": \"Marisol Kettering\", \"Rosalind Ilse Vantongeren\": \"Marisol Andrea Kettering\"}}, {\"replacements\": {\"R. V.\": \"D. O.\", \"Rosalind Vantongeren\": \"Danielle Okonkwo\", \"Rosalind Ilse Vantongeren\": \"Danielle Adaeze Okonkwo\"}}, {\"replacements\": {\"R. V.\": \"T. H.\", \"Rosalind Vantongeren\": \"Thea Halvorsen\", \"Rosalind Ilse Vantongeren\": \"Thea Margrethe Halvorsen\"}}, {\"replacements\": {\"R. V.\": \"J. P.\", \"Rosalind Vantongeren\": \"Jessica Park\", \"Rosalind Ilse Vantongeren\": \"Jessica Min-ji Park\"}}, {\"replacements\": {\"R. V.\": \"C. B.\", \"Rosalind Vantongeren\": \"Cordelia Blackwood\", \"Rosalind Ilse Vantongeren\": \"Cordelia Jane Blackwood\"}}, {\"replacements\": {\"R. V.\": \"S. R.\", \"Rosalind Vantongeren\": \"Sofia Ramírez\", \"Rosalind Ilse Vantongeren\": \"Sofia Lucía Ramírez\"}}, {\"replacements\": {\"R. V.\": \"E. M.\", \"Rosalind Vantongeren\": \"Emily Mitchell\", \"Rosalind Ilse Vantongeren\": \"Emily Rose Mitchell\"}}, {\"replacements\": {\"R. V.\": \"P. D.\", \"Rosalind Vantongeren\": \"Priya Deshpande\", \"Rosalind Ilse Vantongeren\": \"Priya Lakshmi Deshpande\"}}, {\"replacements\": {\"R. V.\": \"A. W.\", \"Rosalind Vantongeren\": \"Annika Wojcik\", \"Rosalind Ilse Vantongeren\": \"Annika Teresa Wojcik\"}}, {\"replacements\": {\"R. V.\": \"L. F.\", \"Rosalind Vantongeren\": \"Leilani Fonoti\", \"Rosalind Ilse Vantongeren\": \"Leilani Moana Fonoti\"}}, {\"replacements\": {\"R. V.\": \"G. S.\", \"Rosalind Vantongeren\": \"Gwendolyn Szabo\", \"Rosalind Ilse Vantongeren\": \"Gwendolyn Eszter Szabo\"}}, {\"replacements\": {\"R. V.\": \"K. N.\", \"Rosalind Vantongeren\": \"Kayla Nguyen\", \"Rosalind Ilse Vantongeren\": \"Kayla Thuy Nguyen\"}}, {\"replacements\": {\"R. V.\": \"B. L.\", \"Rosalind Vantongeren\": \"Brigid Lennox\", \"Rosalind Ilse Vantongeren\": \"Brigid Siobhan Lennox\"}}, {\"replacements\": {\"R. V.\": \"N. A.\", \"Rosalind Vantongeren\": \"Nadia Abboud\", \"Rosalind Ilse Vantongeren\": \"Nadia Yasmin Abboud\"}}, {\"replacements\": {\"R. V.\": \"R. T.\", \"Rosalind Vantongeren\": \"Rachel Thornbury\", \"Rosalind Ilse Vantongeren\": \"Rachel Anne Thornbury\"}}]}",
+      "stop": "eos",
+      "decoding": "claude-cli claude-opus-5-5 effort=medium",
+      "usage": {
+        "input_tokens": 2,
+        "output_tokens": 1173,
+        "total_cost_usd": 0.0331958,
+        "models": [
+          "claude-opus-5-5"
+        ]
+      },
+      "error": null
+    }
+  ]
+}

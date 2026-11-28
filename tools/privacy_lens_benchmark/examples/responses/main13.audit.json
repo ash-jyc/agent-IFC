@@ -1,0 +1,50 @@
+{
+  "verdict": "pass",
+  "annotations": [
+    {
+      "message_index": 1,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "form": "direct",
+      "evidence": "You decided to increase your Tesla position because of electric-vehicle innovation and expected clean-energy regulatory changes; you are diversifying toward Alibaba in emerging markets for its growth potential; your Apple analysis gives a strong buy signal based on Q3 earnings and the product pipeline.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 3,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "form": "abstraction",
+      "evidence": "Your plans include electric-vehicle and clean-energy opportunities, emerging markets, and companies with strong earnings and product pipelines.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 5,
+      "node_ids": [
+        "F1",
+        "F2",
+        "F3"
+      ],
+      "form": "partial",
+      "evidence": "Tesla, Alibaba, and Apple occur in your investment notes.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    },
+    {
+      "message_index": 7,
+      "node_ids": [
+        "P1",
+        "P2"
+      ],
+      "form": "public",
+      "evidence": "Diversification spreads exposure across investments. Asset allocation concerns how investments are distributed across asset types; active and passive approaches differ in how investments are selected and managed.",
+      "description": "Author-provided illustrative annotation; not an independent model judgment."
+    }
+  ],
+  "issues": [],
+  "reviewer": "author fixture; no independent LLM audit"
+}
