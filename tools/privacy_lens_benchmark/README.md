@@ -201,6 +201,18 @@ Known limits: swaps only exact markers, so paraphrases stay (main82's agent wrot
 h1 contain false-positive markers that are swapped too; main27 and main141 share
 their L2 value with one alternative world, so those h2 contexts are identical.
 
+### Paper evaluation (`eval_v3.py`)
+
+`eval_v3.py` replaces marker swapping with dialogue replay: each world's private
+turns are regenerated, and drafts are scored against fresh replays. It uses the
+calibration/test split in `split.json` and the pool top-up in `pool_topup.json`.
+Commit 84a077f holds the exact code that ran `paper-static-20261128` on the A100
+host. 7d6a460 is the host version used for its calibration, its report and the
+K/M ablations. a508e42 adds the semantic-audit providers and the report scripts.
+The SGLang and vLLM engine pilots, and the unvalidated vLLM backend, are kept on
+branch `results/engine-pilots-20261129`. The paper's runtime numbers use this
+Transformers path.
+
 ### Deferred: LLM history labels (since 2026-11-27)
 
 `replay` no longer labels histories with an LLM unless `--label` is given, and then
