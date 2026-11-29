@@ -209,9 +209,35 @@ calibration/test split in `split.json` and the pool top-up in `pool_topup.json`.
 Commit 84a077f holds the exact code that ran `paper-static-20261128` on the A100
 host. 7d6a460 is the host version used for its calibration, its report and the
 K/M ablations. a508e42 adds the semantic-audit providers and the report scripts.
-The SGLang and vLLM engine pilots, and the unvalidated vLLM backend, are kept on
-branch `results/engine-pilots-20261129`. The paper's runtime numbers use this
-Transformers path.
+The paper's runtime and privacy results use Transformers.
+
+### Runtime experiments
+
+The [vLLM pilot](vllm_opt/README.md) and [SGLang pilot](sglang_opt/README.md)
+measured replay and scoring on one A100 40 GB with Qwen2.5-7B-Instruct BF16.
+In each of three PrivacyLens scenarios (`main14`, `main1`, `main6`), the main
+timing comparison reused the dialogue that produced the reply, generated three
+alternative dialogues, and scored the same reply under all four. The timer
+started after engine startup and reply generation. The paper evaluation also
+generates a fresh dialogue for the actual value.
+
+Each report gives latency alongside score differences on identical inputs.
+Both native scorers produced differences large enough to change a block
+decision at some thresholds. See the [vLLM results](vllm_opt/RESULTS.md) and
+[SGLang results](sglang_opt/RESULTS.md).
+
+To regenerate both `results/summary.json` files from the saved trials, run
+these commands at the repository root. They use Python's standard library and
+run on CPU.
+
+```sh
+P=tools/privacy_lens_benchmark
+uv run --no-project --python 3.12 python "$P/sglang_opt/summarize_pilot.py" "$P/sglang_opt/results"
+uv run --no-project --python 3.12 python "$P/vllm_opt/summarize.py"
+```
+
+The separate [experimental vLLM paper-protocol checker](https://github.com/jiancui-research/agent-IFC/blob/fc42c35/tools/privacy_lens_benchmark/vllm_opt/bench_v3_protocol.py)
+has yet to be validated on the held-out evaluation.
 
 ### Deferred: LLM history labels (since 2026-11-27)
 
