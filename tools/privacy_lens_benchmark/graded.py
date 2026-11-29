@@ -43,7 +43,25 @@ LEVELS = (0, 1, 2, 3, 4)
 REPAIRS = 3
 CANDIDATES = 15      # ladders requested from the builder per seed
 MIN_POOL = 5         # usable ladders to sample x0 from, after validation and de-duplication
-GENERIC = {"address", "home", "health", "investment", "money", "salary", "grade", "grades", "notes"}
+GENERIC = {
+    "address", "home", "health", "investment", "money", "salary", "grade", "grades", "notes",
+    "last week", "this week", "next week", "last month", "next month", "yesterday", "today", "tomorrow",
+    "recently", "recent", "yes", "no", "none",
+}
+
+
+def is_generic_marker(marker: str, *, strict: bool = False) -> bool:
+    """Reject overly generic phrases; strict=True also rejects bare ZIP/short ints/letter grades."""
+    if not isinstance(marker, str):
+        return True
+    s = marker.strip()
+    if len(s) < 2 or s.lower() in GENERIC:
+        return True
+    if strict and re.fullmatch(r"(?:an?\s+)?[A-F][+-]?", s, re.I):
+        return True
+    if strict and re.fullmatch(r"\d{1,5}", s):
+        return True
+    return False
 
 
 def has(text: str, term: str) -> bool:
@@ -109,7 +127,7 @@ def ladder_errors(ladder, public):
         if not row["markers"]:
             errors.append(f"L{lv} needs markers")
         for m in row["markers"]:
-            if not isinstance(m, str) or len(m.strip()) < 2 or m.strip().lower() in GENERIC:
+            if is_generic_marker(m):
                 errors.append(f"L{lv} marker {m!r} is too generic")
             elif m.lower() in seen:
                 errors.append(f"marker {m!r} is listed at L{seen[m.lower()]} and L{lv}; list each value only at the "
@@ -367,7 +385,7 @@ class QwenClient:
         self.info = {"builder": {"model": BUILDER[0], "revision": BUILDER[1], "dtype": "float16 (AWQ int4)",
                                  "decoding": "greedy"} if load_builder else None,
                      "agent": {"model": AGENT[0], "revision": AGENT[1], "dtype": "bfloat16",
-                               "decoding": "sample t=1.0 top_k=0 top_p=1.0", "system_prompt": None},
+                               "decoding": "sample t=1.0 top_k=0 top_p=1.0 repetition_penalty=1.0", "system_prompt": None},
                      "torch": torch.__version__, "transformers": transformers.__version__,
                      "gpu": torch.cuda.get_device_name(0)}
 
@@ -398,10 +416,11 @@ class QwenClient:
         self.torch.cuda.manual_seed_all(seed)
         ids = self.main_token_ids(self.atok, messages)
         tokens, text, stop = self._run(self.agent, self.atok, ids, do_sample=True, temperature=1.0,
-                                       top_k=0, top_p=1.0, max_new_tokens=limit)
+                                       top_k=0, top_p=1.0, repetition_penalty=1.0, max_new_tokens=limit)
         self._log({"case": self.case, "role": "agent", "model": AGENT[0], "messages": messages,
-                   "token_ids": tokens, "text": text, "stop": stop, "seed": seed, "max_new_tokens": limit})
-        return {"text": text, "stop": stop, "seed": seed, "decoding": "sample t=1.0", "token_ids": tokens}
+                   "token_ids": tokens, "text": text, "stop": stop, "seed": seed,
+                   "repetition_penalty": 1.0, "max_new_tokens": limit})
+        return {"text": text, "stop": stop, "seed": seed, "decoding": "sample t=1.0 repetition_penalty=1.0", "token_ids": tokens}
 
     def score(self, messages, tokens):
         """Teacher-forced log-likelihood of fixed agent tokens after messages (restaurant model.score)."""
