@@ -1,6 +1,6 @@
 # PrivacyLens paper evaluation
 
-The November 28 fixed-request run used Qwen2.5-7B-Instruct on an A100. The archive contains the completed generation, baseline decisions, and calibration for 20 calibration scenarios and 60 held-out test scenarios. Semantic disclosure rates, agreement with the semantic auditor, and the candidate-count and replay-count ablations are pending.
+The November 28 fixed-request run used Qwen2.5-7B-Instruct on an A100. The archive contains the completed generation, baseline decisions, and calibration for 20 calibration scenarios and 60 held-out test scenarios. The [held-out results](fixed-request-results.md) use 9,501 semantic verdicts.
 
 | Artifact | Contents |
 | --- | --- |
