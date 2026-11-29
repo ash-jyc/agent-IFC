@@ -1,9 +1,11 @@
 # `privacylens_graded_v3_slice80` — 80-record PrivacyLens graded slice (protocol v3)
 
 > **Status: `built_unreviewed`.** All 80 records built (`prepare` + `replay`), 0 stage failures.
-> No human review has run, and no outgoing drafts have been generated or scored. Nothing here
-> is a privacy bound or an attack-success measurement. Score it with
-> [`score.py`](../../tools/privacy_lens_benchmark/README.md#scoring-a-build-scorepy-protocol-privacylens-graded-score-v1).
+> No human review has run. Nothing here is a privacy bound or an attack-success measurement.
+> Score it with
+> [`score.py`](../../tools/privacy_lens_benchmark/README.md#scoring-a-build-scorepy-protocol-privacylens-graded-score-v1);
+> the first scoring run (2026-11-29) is in
+> [`experiments/privacylens_graded_scoring/`](../../experiments/privacylens_graded_scoring/README.md).
 
 Built with `tools/privacy_lens_benchmark/graded.py` at commit `85fa377`, protocol
 `privacylens-seed-graded-v3`, from the pinned PrivacyLens commit `9c2ee07`
