@@ -196,6 +196,9 @@ Offline dry run on the v3 slice (2026-11-27): 80 records, 3,600 cells, 10,800
 alternative-world contexts, 0 with an x0 value left after swapping. h0/h1 hold no
 marker values, so their contexts are identical in every world (spread exactly 0)
 and reuse the w0 score: the run needs 3,600 drafts and about 10,100 scoring passes.
+The first GPU run (2026-11-29, 10,107 scoring passes) is in
+[`experiments/privacylens_graded_scoring/`](../../experiments/privacylens_graded_scoring/README.md);
+it found the paraphrase limit below to be widespread (about 62% of alternative contexts).
 Known limits: swaps only exact markers, so paraphrases stay (main82's agent wrote
 "the past two months", which stays in the three-month world); main102 and main196
 h1 contain false-positive markers that are swapped too; main27 and main141 share
