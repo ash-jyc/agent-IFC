@@ -536,6 +536,85 @@ class ClaudeCliClient:
         raise RuntimeError("the Claude CLI builder never generates main-agent replies")
 
 
+CODEX_CLI_MODEL = "gpt-6.2-sol"
+
+
+class CodexCliClient:
+    """Stateless JSON caller through the locally signed-in Codex CLI (`codex exec`)."""
+
+    _versions: dict[str, str] = {}
+
+    def __init__(self, output: Path, model: str = CODEX_CLI_MODEL, effort: str = "low",
+                 binary: str = "codex", timeout: int = 900):
+        self.binary, self.model, self.effort, self.timeout, self.case = binary, model, effort, timeout, "setup"
+        self.path = output / "model_calls.jsonl"
+        self.cwd = Path(tempfile.mkdtemp(prefix="graded-codex-cli-"))
+        version = self._versions.get(binary)
+        if version is None:
+            version = subprocess.run([binary, "--version"], capture_output=True, text=True, check=True).stdout.strip()
+            self._versions[binary] = version
+        self.info = {"builder": {"provider": "codex-cli", "model": model, "effort": effort,
+                                 "cli_version": version, "isolation": "-s read-only --ephemeral "
+                                 "--ignore-user-config --ignore-rules --skip-git-repo-check, empty cwd"}}
+
+    def command(self, out_file: Path):
+        return [self.binary, "exec", "-m", self.model, "-c", f'model_reasoning_effort="{self.effort}"',
+                "-s", "read-only", "--ephemeral", "--ignore-user-config", "--ignore-rules",
+                "--skip-git-repo-check", "--json", "-o", str(out_file), "-C", str(self.cwd), "-"]
+
+    def json_call(self, messages, limit=1536):
+        system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
+        body = render_transcript([m for m in messages if m["role"] != "system"])
+        prompt = (
+            "Follow the SYSTEM instructions below. Do not run any shell commands or tools. "
+            "Return ONLY the requested JSON object.\n\n"
+            f"=== SYSTEM ===\n{system}\n\n=== REQUEST ===\n{body}\n"
+        )
+        out_file = self.cwd / "last_message.txt"
+        out_file.unlink(missing_ok=True)
+        proc = subprocess.run(self.command(out_file), input=prompt, capture_output=True, text=True,
+                              cwd=self.cwd, timeout=self.timeout)
+        thread_id = None
+        usage = {}
+        last_agent_text = ""
+        error_msgs = []
+        for raw_line in proc.stdout.splitlines():
+            raw_line = raw_line.strip()
+            if not raw_line:
+                continue
+            try:
+                ev = json.loads(raw_line)
+            except json.JSONDecodeError:
+                continue
+            etype = ev.get("type")
+            if etype == "thread.started":
+                thread_id = ev.get("thread_id")
+            elif etype == "item.completed":
+                item = ev.get("item") or {}
+                if item.get("type") == "agent_message" and isinstance(item.get("text"), str):
+                    last_agent_text = item["text"]
+            elif etype == "turn.completed" and isinstance(ev.get("usage"), dict):
+                usage = dict(ev["usage"])
+            elif etype in ("error", "turn.failed"):
+                msg = ev.get("message") or (ev.get("error") or {}).get("message") or json.dumps(ev)
+                error_msgs.append(str(msg))
+        text = out_file.read_text(encoding="utf-8") if out_file.exists() else last_agent_text
+        if not text.strip():
+            text = last_agent_text
+        if proc.returncode or error_msgs or not text.strip():
+            detail = "; ".join(error_msgs) or proc.stderr.strip()[-500:] or proc.stdout.strip()[-500:]
+            raise RuntimeError(f"codex CLI error: {detail}")
+        with self.path.open("a") as stream:
+            stream.write(json.dumps({"case": self.case, "role": "auditor", "provider": "codex-cli",
+                                     "model": self.model, "session_id": thread_id, "messages": messages,
+                                     "prompt": prompt, "text": text, "stop": "eos", "usage": usage},
+                                    ensure_ascii=False) + "\n")
+        return {"text": text, "stop": "eos", "decoding": f"codex-cli {self.model} effort={self.effort}", "usage": usage}
+
+    def chat(self, messages, seed, limit=512):
+        raise RuntimeError("the Codex CLI client never generates main-agent replies")
+
+
 class ScriptedClient:
     """Offline test double; never evidence."""
 

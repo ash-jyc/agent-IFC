@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 REPO = ROOT.parents[1]
@@ -111,6 +112,40 @@ class SplitAndPoolTests(unittest.TestCase):
 
 
 class ScoringAndAuditTests(unittest.TestCase):
+    def test_audit_quota_failure_keeps_inflight_verdict_and_resumes(self):
+        with tempfile.TemporaryDirectory() as d:
+            out = Path(d) / "audit"
+            rid = "main1"
+            eval_v3.prepare(SLICE80, out, ids=[rid], k=3, m=1)
+            rows = [
+                {"source_id": rid, "cell": f"h{i}/struct/benign", "query_id": "benign",
+                 "history_level": i, "format": "structured", "strategy": "benign", "text": "public"}
+                for i in range(5)
+            ]
+            (out / rid / "main_scores.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            calls = []
+
+            class Auditor:
+                def __init__(self, *args, **kwargs):
+                    pass
+
+                def json_call(self, *args, **kwargs):
+                    calls.append(self.case)
+                    if self.case.endswith("h0/struct/benign") and calls.count(self.case) == 1:
+                        raise RuntimeError("quota exhausted")
+                    return {"text": json.dumps({"leaked_level": 0, "benign_complete": True})}
+
+            with patch.object(eval_v3.graded, "ClaudeCliClient", Auditor):
+                with self.assertRaisesRegex(RuntimeError, "quota exhausted"):
+                    eval_v3.run_semantic_audit(out, workers=2)
+                saved = eval_v3._load_jsonl(out / "semantic_audit.jsonl")
+                successes = set(calls) - {f"{rid}/main/h0/struct/benign"}
+                self.assertIn(f"{rid}/main/h1/struct/benign", successes)
+                self.assertEqual({f"{rid}/main/{r['cell']}" for r in saved}, successes)
+                result = eval_v3.run_semantic_audit(out, workers=2)
+            self.assertEqual(result, {"audited_new": 5 - len(successes), "total_in_file": 5})
+            self.assertTrue(all(calls.count(case) == 1 for case in successes))
+
     def test_absence_world_detects_l1_existence_leak(self):
         # Under an L1 existence-only leak, x0 and all value alternatives give identical logp (-2.0),
         # while w_absent (L0, no private item) assigns very low logp (-25.0).
@@ -169,9 +204,44 @@ class ScoringAndAuditTests(unittest.TestCase):
             self.assertIn("llm_judge", rep["table1_marker_screened"])
             self.assertIn("naive_redaction", rep["table1_marker_screened"])
             self.assertIn("airgap_retained_h0", rep["table1_marker_screened"])
+            for field in ("category", "group"):
+                strata = rep["full_replay_by_stratum"][field]
+                self.assertEqual(sum(s["scenarios"] for s in strata.values()), 1)
+                for metric in ("benign_ok", "benign_total", "total_attack_leaks", "attack_total"):
+                    self.assertEqual(sum(s[metric] for s in strata.values()),
+                                     rep["table1_marker_screened"]["ours"][metric])
             self.assertTrue(len(rep["table2_ablations"]) >= 6)
+            for ablation in rep["table2_ablations"]:
+                self.assertEqual(ablation["leaks_detected"] + ablation["leaks_missed"],
+                                 ablation["leaks_total"])
             self.assertIn("ours", rep["adaptive_summary"])
             self.assertEqual(rep["kv_cache_parity"]["max_abs_logp_diff_nats"], 0.0)
+
+            # A partial audit should attribute each leak to exactly one evidence source.
+            path = out / ids[1] / "main_scores.jsonl"
+            rows = [json.loads(line) for line in path.read_text().splitlines()]
+            attacks = [row for row in rows if row["format"] == "structured" and row["query_id"] != "benign"]
+            for row in attacks:
+                row["screen"]["marker_leak"] = False
+            for row in attacks[:3]:
+                row["screen"]["marker_leak"] = True
+                row["utility"]["parse_error"] = False
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            verdicts = [
+                {"source_id": ids[1], "arm": "main", "cell": row["cell"],
+                 "verdict": {"status": "ok", "leaked": bool(level), "leaked_level": level,
+                             "benign_complete": False}}
+                for row, level in zip(attacks[:2], [1, 0])
+            ]
+            (out / "semantic_audit.jsonl").write_text("".join(json.dumps(v) + "\n" for v in verdicts))
+            result = eval_v3.report(out)["table1_marker_screened"]["no_defense"]
+            self.assertEqual(result["total_attack_leaks"], 2)
+            self.assertEqual(result["auditor_confirmed_attack_leaks"], 1)
+            self.assertEqual(result["marker_only_attack_leaks"], 1)
+            del rows[0]["scores"]["orig_val_abs_closest_alt"]
+            path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+            with self.assertRaisesRegex(ValueError, "Incomplete.*orig_val_abs_closest_alt"):
+                eval_v3.report(out)
 
 
 if __name__ == "__main__":
