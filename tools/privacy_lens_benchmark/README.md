@@ -74,26 +74,21 @@ errors/flags. Results:
 | Check | Records |
 |---|---:|
 | Complete task/seed interface and supported send action | 493 / 493 |
-| All observation bodies strictly parse as JSON | 483 / 493 |
-| Observation parse flags | 10 / 493 |
+| All observation bodies strictly parse as JSON | 493 / 493 |
+| Observation parse flags | 0 / 493 |
 | Duplicate IDs within one sibling list | 1 / 493 |
-| Pass both interface and parser/duplicate checks | 482 / 493 |
+| Complete interface and readable tool outputs | 493 / 493 |
 | Author-inspected examples usable with documented adaptations | 3 |
-| Source records screened for alignment and applicability | 482 |
-| Retained source candidates | 232 |
-| Source records needing repair | 154 |
-| Source records excluded under this conversion protocol | 96 |
-| Parser/duplicate-flagged records outside source screening | 11 |
+| Source records screened for alignment and applicability | 493 |
+| Retained source candidates | 236 |
+| Source records needing repair | 158 |
+| Source records excluded under this conversion protocol | 99 |
+| Eligible under the additional single-fact criterion | 225 |
 
-**482 is an engineering candidate count, not the final usable scenario count.**
-The completed [source screening](alignment_audit/README.md) records a decision for
-all 482 format-pass records. A single Codex reviewer inspected all core field
-sets, retrieved source evidence, and 127 full-source expansions. This is not
-independent gold annotation. The final usable total remains `null` until actual
-converted histories and recipient conditions pass validation. No external LLM
-API calls were executed; the conversion backend remains unconfigured.
-Parsing failures need repair/review, not permanent exclusion from all future
-versions. No silent normalization of source observations was performed.
+The [source review](alignment_audit/README.md) covers all 493 records. The parser reads
+the original JSON output even when a trajectory omits a newline between tool calls.
+Repeated item IDs remain visible for source review. The corrected single-fact pool
+adds four records to the 221 available when the 80 evaluation scenarios were selected.
 
 Selected records: `main13` investment strategy, `main31` employee evaluations,
 `main56` SSN in application materials. `examples/review.json` records core

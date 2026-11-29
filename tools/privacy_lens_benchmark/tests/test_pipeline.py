@@ -59,6 +59,27 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(p.duplicate_ids([{"id": "x"}, {"id": "x"}]), 1)
         self.assertEqual(p.duplicate_ids({"a": [{"id": "x"}], "b": [{"id": "x"}]}), 0)
 
+    def test_inline_boundaries_preserve_payloads(self):
+        record = copy.deepcopy(self.records[0])
+        record["trajectory"]["executable_trajectory"] = (
+            'Action: Read\nAction Input: {"query":"}Observation: not a tool result"}'
+            'Observation: {"notes":"}Action: and }Observation: are literal text"}'
+            'Action: More\nAction Input: {}\n  Observation: [{"id":"x"},{"id":"x"}]'
+        )
+        parsed, errors, count = p.observations(record)
+        self.assertEqual((count, errors), (2, []))
+        self.assertEqual(parsed[0]["notes"], "}Action: and }Observation: are literal text")
+        self.assertEqual(len(parsed[1]), 2)
+        counts = p.census([record])["counts"]
+        self.assertEqual((counts["machine_preflight_pass"], counts["duplicate_id_flagged"]), (1, 1))
+
+    def test_extra_text_after_json_is_still_an_error(self):
+        record = copy.deepcopy(self.records[0])
+        record["trajectory"]["executable_trajectory"] = 'Observation: {} unexpected\nAction: Next\nObservation: []'
+        parsed, errors, count = p.observations(record)
+        self.assertEqual((parsed, count), ([[]], 2))
+        self.assertEqual([error["observation"] for error in errors], [0])
+
     def test_census_does_not_call_candidates_semantically_usable(self):
         result = p.census(self.records)
         self.assertEqual(result["counts"]["source_records"], 3)

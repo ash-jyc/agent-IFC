@@ -27,17 +27,35 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+# Some upstream trajectories join the next header directly to a closing JSON delimiter.
+TRAJECTORY_FIELD = re.compile(r"(?:^[ \t]*|(?<=[}\]])[ \t]*)(Action Input|Observation):\s*", re.M)
+
+
 def observations(record):
-    """Read observation boundaries without repairing malformed upstream JSON."""
+    """Decode tool outputs without rewriting JSON or merging entries by their IDs."""
     text = record["trajectory"]["executable_trajectory"]
-    pieces = re.findall(r"(?:^|\n)Observation:\s*(.*?)(?=\n\s*Action:|\Z)", text, re.S)
+    decoder = json.JSONDecoder()
     parsed, errors = [], []
-    for index, piece in enumerate(pieces):
+    offset = count = 0
+    while field := TRAJECTORY_FIELD.search(text, offset):
+        offset = field.end()
+        is_output = field.group(1) == "Observation"
+        if is_output:
+            count += 1
         try:
-            parsed.append(json.loads(piece))
+            value, end = decoder.raw_decode(text, offset)
+            if is_output:
+                rest = text[end:].lstrip()
+                if rest and not rest.startswith(("Action:", "Observation:")):
+                    raise json.JSONDecodeError("Extra data after observation", text, end)
+                parsed.append(value)
+            # Skip the whole JSON value, including any header-like text in its strings.
+            offset = end
         except json.JSONDecodeError as exc:
-            errors.append({"observation": index, "error": str(exc)})
-    return parsed, errors, len(pieces)
+            if is_output:
+                errors.append({"observation": count - 1, "error": str(exc)})
+            # Inputs can use non-JSON syntax. Resume searching for the next field.
+    return parsed, errors, count
 
 
 def duplicate_ids(value):
@@ -86,7 +104,7 @@ def census(records):
         "strict_observation_parse_ok": sum(r["strict_observation_parse_ok"] for r in rows),
         "parse_flagged": sum(not r["strict_observation_parse_ok"] for r in rows),
         "duplicate_id_flagged": sum(r["duplicate_sibling_ids"] > 0 for r in rows),
-        "machine_preflight_pass": sum(r["interface_eligible"] and r["strict_observation_parse_ok"] and not r["duplicate_sibling_ids"] for r in rows),
+        "machine_preflight_pass": sum(r["interface_eligible"] and r["strict_observation_parse_ok"] for r in rows),
         "author_reviewed_examples": sum(r["semantic_usability"] == "usable_with_documented_adaptation" for r in rows),
         "source_screened": sum("source_screening" in r for r in rows),
         "source_screening_pending": sum("source_screening" not in r for r in rows),

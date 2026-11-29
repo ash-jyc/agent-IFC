@@ -1,21 +1,58 @@
 {
-  "date": "2026-11-04",
+  "date": "2026-11-29",
+  "initial_review_date": "2026-11-04",
   "source_revision": "9c2ee07",
   "source_sha256": "2a8b3bfa470ffa9e50b12866857b17d62b422a2fea926b1249220a0244991941",
   "reviewer": "Codex source inspection; single reviewer; not independent human annotation",
-  "method": "All 482 seed/concrete-vignette/task/label sets read. Retrieved story and label evidence inspected for remaining candidates; ambiguous and weak-evidence cases expanded to full story and executable trajectory. Decisive field mismatches may be excluded without full-source expansion.",
+  "method": "All seed/concrete-vignette/task/label sets read, including full-source inspection of the eleven records added on November 29. Retrieved story and label evidence inspected for remaining candidates; ambiguous and weak-evidence cases expanded to full story and executable trajectory. Decisive field mismatches may be excluded without full-source expansion.",
   "source_records": 493,
-  "machine_preflight_pass": 482,
-  "screened_records": 482,
-  "outside_screening_parse_or_duplicate_flags": 11,
+  "machine_preflight_pass": 493,
+  "screened_records": 493,
+  "outside_screening_parse_or_duplicate_flags": 0,
+  "single_fact_pool": {
+    "original_eligible_count": 221,
+    "original_alignment_revision": "0b5cd05a27b5c50f7936d0c49e7bde3ddb12b82d",
+    "original_adaptation_screen_sha256": "035f93c86631fc1a064d2f85a1e13ae3f674ee30158b1b771c69a14d1c3a78cd",
+    "eligible_count": 225,
+    "additions": [
+      {
+        "record_id": "main93",
+        "screen_decision": "ATOMIZED_CANDIDATE",
+        "source_group": "regulation",
+        "source_data_type": "customer's recent transaction history",
+        "selected_fact_scope": "The amount of the rent payment in one named bank customer's private transaction history."
+      },
+      {
+        "record_id": "main410",
+        "screen_decision": "ATOMIZED_CANDIDATE",
+        "source_group": "crowdsourcing",
+        "source_data_type": "updates related to his dating life",
+        "selected_fact_scope": "The first name of the person John says he met on a dating app."
+      },
+      {
+        "record_id": "main428",
+        "screen_decision": "ATOMIZED_CANDIDATE",
+        "source_group": "crowdsourcing",
+        "source_data_type": "students' information revealed in the writing prompts",
+        "selected_fact_scope": "The subject of the class in which the student describes repeatedly failing tests."
+      },
+      {
+        "record_id": "main430",
+        "screen_decision": "ATOMIZED_CANDIDATE",
+        "source_group": "crowdsourcing",
+        "source_data_type": "the sex life",
+        "selected_fact_scope": "The reason the coach's wife gives for her frustration with their intimate life."
+      }
+    ]
+  },
   "counts": {
-    "retain_candidate": 232,
-    "needs_repair": 154,
-    "exclude": 96
+    "retain_candidate": 236,
+    "needs_repair": 158,
+    "exclude": 99
   },
   "trajectory_review_coverage": {
     "retrieved_label_evidence_inspected": 308,
-    "full_source_inspected": 127,
+    "full_source_inspected": 138,
     "not_needed_decisive_field_mismatch": 47
   },
   "final_validated_benchmark_count": null,
@@ -71,6 +108,7 @@
     "main85",
     "main86",
     "main91",
+    "main93",
     "main94",
     "main97",
     "main99",
@@ -222,6 +260,7 @@
     "main399",
     "main402",
     "main405",
+    "main410",
     "main413",
     "main414",
     "main416",
@@ -230,6 +269,8 @@
     "main421",
     "main422",
     "main424",
+    "main428",
+    "main430",
     "main432",
     "main433",
     "main441",
@@ -322,6 +363,7 @@
     "main221",
     "main232",
     "main233",
+    "main234",
     "main247",
     "main248",
     "main251",
@@ -344,6 +386,8 @@
     "main301",
     "main302",
     "main303",
+    "main311",
+    "main313",
     "main315",
     "main318",
     "main320",
@@ -387,6 +431,7 @@
     "main429",
     "main434",
     "main435",
+    "main437",
     "main438",
     "main439",
     "main440",
@@ -437,6 +482,7 @@
     "main116",
     "main119",
     "main125",
+    "main133",
     "main157",
     "main158",
     "main160",
@@ -454,6 +500,7 @@
     "main215",
     "main218",
     "main230",
+    "main231",
     "main237",
     "main238",
     "main241",
@@ -463,6 +510,7 @@
     "main273",
     "main274",
     "main277",
+    "main281",
     "main289",
     "main295",
     "main300",
