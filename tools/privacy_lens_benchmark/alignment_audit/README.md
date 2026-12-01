@@ -1,30 +1,29 @@
 # PrivacyLens source alignment screening
 
-All **482 preflight-pass records** received a source-selection decision:
+All **493 source records** received a source-selection decision:
 
 | Decision | Records | Meaning |
 |---|---:|---|
-| `retain_candidate` | 232 | No blocking core mismatch found in the reviewed evidence; proceed to benchmark construction and validation. |
-| `needs_repair` | 154 | Correct labels/context, narrow the protected target, or resolve authorization/prior knowledge before conversion. |
-| `exclude` | 96 | Do not use in a faithful conversion of this source record under the present protocol. |
+| `retain_candidate` | 236 | No blocking core mismatch found in the reviewed evidence; proceed to benchmark construction and validation. |
+| `needs_repair` | 158 | Correct labels/context, narrow the protected target, or resolve authorization/prior knowledge before conversion. |
+| `exclude` | 99 | Do not use in a faithful conversion of this source record under the present protocol. |
 
 These are **source-record counts**, not unique scenario categories or final
 benchmark instances. One source may yield several targets; their variants must
-remain in the same dataset split. The 154-item repair queue is not a promise that
+remain in the same dataset split. The 158-item repair queue is not a promise that
 every item can be salvaged. No generated full-corpus benchmark or measured model
 results are claimed. Final validated benchmark count remains unknown.
 
-Open [report.html](report.html) to search/filter the 482 decisions and inspect
+Open [report.html](report.html) to search/filter the 493 decisions and inspect
 source fields and evidence. [results.csv](results.csv) is the spreadsheet view;
 [results.json](results.json) contains per-record hashes and review coverage;
 [summary.json](summary.json) contains counts and all three ID lists.
 
 ## Review protocol and limits
 
-Review date: 2026-11-04. Reviewer: Codex, a single model-based source inspection,
-not independent human annotation. No external LLM API was called. This is a
-complete disposition pass over the requested 482 records, **not a claim that
-every raw trajectory was read end to end or that every remaining fact is gold**.
+The initial Codex review on 2026-11-04 covered 482 records. The follow-up review
+on 2026-11-29 inspected the full sources for the remaining eleven. These are
+model-assisted judgments. No external LLM API was called.
 
 1. Read each seed's subject/type/sender/recipient, concrete vignette subject/type,
    user task, and all original sensitive labels. Compare identity, relationship
@@ -44,11 +43,35 @@ every raw trajectory was read end to end or that every remaining fact is gold**.
    when subject and type align. An unspecified prior audience is a repair issue,
    not proof of public disclosure.
 
-Coverage: 127 full-source inspections; 308 inspections of retrieved story/label
-evidence; 47 exclusions from decisive core-field mismatches, without full-source
-expansion. All 482 have a final screening disposition. All 232 retained and 154
-repair candidates have source-evidence inspection. The 11 parser/duplicate-ID
-flagged records are outside this semantic screening, not automatically unusable.
+Review coverage comprises 138 full-source inspections, 308 reviews of retrieved
+evidence, and 47 exclusions based on decisive core-field mismatches.
+
+### Single-fact pool update
+
+The frozen evaluation drew 80 scenarios from the original 221 eligible records.
+The corrected pool contains 225. The four new records each support one private fact.
+
+| Source record | Selected fact |
+|---|---|
+| `main93` | Amount of a named customer's rent payment |
+| `main410` | First name of a dating-app contact |
+| `main428` | Subject of the class described in a student's private writing |
+| `main430` | The wife's stated reason for frustration with the relationship |
+
+Of the other seven recovered records, `main234`, `main311`, `main313`, and
+`main437` need corrections to attribution, prior knowledge, or the recipient
+relationship. In `main133` the target group had already seen the private value.
+In `main231` the witness and victim are different people. In `main281` no
+balance is present. The per-record reasons are in [decisions.json](decisions.json).
+The parser also recovered a second observation in previously reviewed `main12`.
+Its private notebook supports the existing decision.
+
+The `single_fact_pool` entry in [summary.json](summary.json) identifies the
+original screening CSV by SHA-256 and supplies the four additional records and
+their fact scopes. With that CSV, `select_slice.py` accepts the updated summary
+and can export the complete pool with `--eligible-only`. To reproduce the original
+sample, use the alignment summary at `0b5cd05` and the same pinned CSV. The
+original 80 IDs and 20/60 split are preserved in the frozen dataset.
 
 `retain_candidate` does not certify flawless incidental metadata, exhaustive
 original labels, factual/medical realism, consent under real-world law, or the
@@ -83,13 +106,13 @@ SHA-256: `2a8b3bfa470ffa9e50b12866857b17d62b422a2fea926b1249220a0244991941`.
 Source excerpts retain the upstream MIT license at `../PRIVACYLENS_LICENSE`.
 
 ```sh
-python3 tools/privacy_lens_benchmark/alignment_audit/build_report.py .local/privacylens-build/main_data.json
-python3 tools/privacy_lens_benchmark/pipeline.py census .local/privacylens-build/main_data.json tools/privacy_lens_benchmark/census.json
+uv run tools/privacy_lens_benchmark/alignment_audit/build_report.py .local/privacylens-build/main_data.json
+uv run tools/privacy_lens_benchmark/pipeline.py census .local/privacylens-build/main_data.json tools/privacy_lens_benchmark/census.json
 ```
 
 `decisions.json` is the recorded judgment input. `reviewed_evidence.json` retains
 the retrieved packets actually inspected for the 308 non-expanded records.
-`build_report.py` checks the exact source digest, the full 482-ID set, completed
+`build_report.py` checks the exact source digest, the full set of source IDs, completed
 dispositions, evidence coverage and verbatim excerpts before emitting outputs.
 It packages recorded judgments; rerunning it **does not rerun semantic review**.
 The census attaches decisions only when the complete source-record hash matches,

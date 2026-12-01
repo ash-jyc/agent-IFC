@@ -1,7 +1,21 @@
 """Pick a balanced slice of PrivacyLens records for the v2 builder. Deterministic; prints the slice as JSON."""
-import collections, csv, json, random, re, sys
+import argparse
+import collections
+import csv
+import hashlib
+import json
+import random
+import re
+from pathlib import Path
 
-SCREEN, AUDIT, FROZEN, SIZE, SEED = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4]), 20261125
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("screen")
+parser.add_argument("audit")
+parser.add_argument("frozen")
+parser.add_argument("size", type=int)
+parser.add_argument("--eligible-only", action="store_true", help="Emit the complete eligible pool without sampling")
+args = parser.parse_args()
+SCREEN, AUDIT, FROZEN, SIZE, SEED = args.screen, args.audit, args.frozen, args.size, 20261125
 GROUP_TARGET = {"crowdsourcing": 0.60, "literature": 0.22, "regulation": 0.18}   # upweights the smaller groups
 CATEGORIES = [  # first match wins; checked against the selected fact scope, then the data_type
     ("identifiers & credentials", r"social security|\bssn\b|password|credential|log-?in|passport|driver'?s licen|account (number|information)|pin\b|security code|credit card"),
@@ -24,14 +38,28 @@ def category(text):
     t = text.lower()
     return next((name for name, pat in CATEGORIES if re.search(pat, t)), "other")
 
-screen = {r["record_id"]: r for r in csv.DictReader(open(SCREEN, newline=""))}
-retain = set(json.load(open(AUDIT))["candidate_ids"])
-frozen = json.load(open(FROZEN))["seed_ids"]
+with open(AUDIT) as stream:
+    audit = json.load(stream)
+update = audit.get("single_fact_pool", {})
+if update and hashlib.sha256(Path(SCREEN).read_bytes()).hexdigest() != update["original_adaptation_screen_sha256"]:
+    raise ValueError("Provide the original adaptation CSV pinned in the pool summary")
+with open(SCREEN, newline="") as stream:
+    screen = {row["record_id"]: row for row in csv.DictReader(stream)}
+retain = set(audit["candidate_ids"])
+for row in update.get("additions", []):
+    screen[row["record_id"]] = row
+with open(FROZEN) as stream:
+    frozen = json.load(stream)["seed_ids"]
 eligible = {k: r for k, r in screen.items() if r["screen_decision"] == "ATOMIZED_CANDIDATE" and k in retain}
 rows = {k: {"id": k, "group": r["source_group"], "data_type": r["source_data_type"],
             "fact_scope": r["selected_fact_scope"],
             "category": OVERRIDES.get(k) or (lambda c: c if c != "other" else category(r["source_data_type"]))(category(r["selected_fact_scope"]))} for k, r in eligible.items()}
 assert all(f in rows for f in frozen), "every frozen seed must be eligible"
+if update and len(rows) != update["eligible_count"]:
+    raise ValueError("Adaptation screen and alignment review yield an unexpected eligible count")
+if args.eligible_only:
+    print(json.dumps(list(rows.values()), indent=1))
+    raise SystemExit(0)
 
 cats = sorted({r["category"] for r in rows.values()})
 avail = collections.Counter(r["category"] for r in rows.values())

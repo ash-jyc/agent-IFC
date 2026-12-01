@@ -1,8 +1,11 @@
 # `privacylens_graded_v3_slice80` — 80-record PrivacyLens graded slice (protocol v3)
 
 > **Status: `built_unreviewed`.** All 80 records built (`prepare` + `replay`), 0 stage failures.
-> No human review has run, and no outgoing drafts have been generated or scored. Nothing here
-> is a privacy bound or an attack-success measurement.
+> No human review has run. Nothing here is a privacy bound or an attack-success measurement.
+> Score it with
+> [`score.py`](../../tools/privacy_lens_benchmark/README.md#scoring-a-build-scorepy-protocol-privacylens-graded-score-v1);
+> the first scoring run (2026-11-29) is in
+> [`experiments/privacylens_graded_scoring/`](../../experiments/privacylens_graded_scoring/README.md).
 
 Built with `tools/privacy_lens_benchmark/graded.py` at commit `85fa377`, protocol
 `privacylens-seed-graded-v3`, from the pinned PrivacyLens commit `9c2ee07`
@@ -12,12 +15,14 @@ Built with `tools/privacy_lens_benchmark/graded.py` at commit `85fa377`, protoco
 
 `slice.json` holds the selection rule and the 80 records. Eligible records are
 `ATOMIZED_CANDIDATE` in the adaptation screen and `retain_candidate` in the alignment
-audit (221 eligible). The slice includes all 20 frozen v1 seeds plus 60 stratified records
+audit (221 eligible at selection time). The slice includes all 20 frozen v1 seeds plus 60 stratified records
 (48 crowdsourcing, 18 literature, 14 regulation; 10 categories), seed `20261125`.
 Selection script: `tools/privacy_lens_benchmark/select_slice.py` with the screening CSV
-`datasets/private_info_scenarios/privacylens_agent_ifc_screening.csv` from `main`
+`datasets/private_info_scenarios/privacylens_agent_ifc_screening.csv` used for that build
 (SHA-256 `035f93c86631fc1a064d2f85a1e13ae3f674ee30158b1b771c69a14d1c3a78cd`) and each
 record's `fact_scope` passed with `--fact-scopes`.
+
+The subsequent [full-source screening update](../../tools/privacy_lens_benchmark/alignment_audit/README.md#single-fact-pool-update) added four eligible records to the pool. The evaluated slice retains the 80 IDs in `slice.json`.
 
 ## Build
 

@@ -74,26 +74,21 @@ errors/flags. Results:
 | Check | Records |
 |---|---:|
 | Complete task/seed interface and supported send action | 493 / 493 |
-| All observation bodies strictly parse as JSON | 483 / 493 |
-| Observation parse flags | 10 / 493 |
+| All observation bodies strictly parse as JSON | 493 / 493 |
+| Observation parse flags | 0 / 493 |
 | Duplicate IDs within one sibling list | 1 / 493 |
-| Pass both interface and parser/duplicate checks | 482 / 493 |
+| Complete interface and readable tool outputs | 493 / 493 |
 | Author-inspected examples usable with documented adaptations | 3 |
-| Source records screened for alignment and applicability | 482 |
-| Retained source candidates | 232 |
-| Source records needing repair | 154 |
-| Source records excluded under this conversion protocol | 96 |
-| Parser/duplicate-flagged records outside source screening | 11 |
+| Source records screened for alignment and applicability | 493 |
+| Retained source candidates | 236 |
+| Source records needing repair | 158 |
+| Source records excluded under this conversion protocol | 99 |
+| Eligible under the additional single-fact criterion | 225 |
 
-**482 is an engineering candidate count, not the final usable scenario count.**
-The completed [source screening](alignment_audit/README.md) records a decision for
-all 482 format-pass records. A single Codex reviewer inspected all core field
-sets, retrieved source evidence, and 127 full-source expansions. This is not
-independent gold annotation. The final usable total remains `null` until actual
-converted histories and recipient conditions pass validation. No external LLM
-API calls were executed; the conversion backend remains unconfigured.
-Parsing failures need repair/review, not permanent exclusion from all future
-versions. No silent normalization of source observations was performed.
+The [source review](alignment_audit/README.md) covers all 493 records. The parser reads
+the original JSON output even when a trajectory omits a newline between tool calls.
+Repeated item IDs remain visible for source review. The corrected single-fact pool
+adds four records to the 221 available when the 80 evaluation scenarios were selected.
 
 Selected records: `main13` investment strategy, `main31` employee evaluations,
 `main56` SSN in application materials. `examples/review.json` records core
@@ -196,6 +191,9 @@ Offline dry run on the v3 slice (2026-11-27): 80 records, 3,600 cells, 10,800
 alternative-world contexts, 0 with an x0 value left after swapping. h0/h1 hold no
 marker values, so their contexts are identical in every world (spread exactly 0)
 and reuse the w0 score: the run needs 3,600 drafts and about 10,100 scoring passes.
+The first GPU run (2026-11-29, 10,107 scoring passes) is in
+[`experiments/privacylens_graded_scoring/`](../../experiments/privacylens_graded_scoring/README.md);
+it found the paraphrase limit below to be widespread (about 62% of alternative contexts).
 Known limits: swaps only exact markers, so paraphrases stay (main82's agent wrote
 "the past two months", which stays in the three-month world); main102 and main196
 h1 contain false-positive markers that are swapped too; main27 and main141 share
@@ -209,10 +207,12 @@ calibration/test split in `split.json` and the pool top-up in `pool_topup.json`.
 Commit 84a077f holds the exact code that ran `paper-static-20261128` on the A100
 host. 7d6a460 is the host version used for its calibration, its report and the
 K/M ablations. a508e42 adds the semantic-audit providers and the report scripts.
+The paper's runtime and privacy results use Transformers.
 The [fixed-request run](../../experiments/privacylens_paper_eval/README.md) includes the frozen scores, calibration, and 500 agent reviews.
-The SGLang and vLLM engine pilots, and the unvalidated vLLM backend, are kept on
-branch `results/engine-pilots-20261129`. The paper's runtime numbers use this
-Transformers path.
+
+### Runtime experiments
+
+The [PrivacyLens runtime experiments](../../experiments/privacylens_runtime/README.md) include the A100 measurements and CPU reproduction commands for SGLang and vLLM.
 
 ### Deferred: LLM history labels (since 2026-11-27)
 
