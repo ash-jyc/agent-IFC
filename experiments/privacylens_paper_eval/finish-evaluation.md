@@ -1,0 +1,13 @@
+# Finish the PrivacyLens v3 evaluation
+
+Continue the frozen November 28 fixed-request run from its existing checkpoints. Finish the semantic audit, pair the 500 agent reviews, and finish the candidate-count and replay-count ablations. Use the 20 calibration and 60 held-out scenarios in the manifest. Reuse generated drafts and completed verdicts. Resume interrupted work and retry transient failures without duplicating output or changing the model, split, threshold, or evaluation protocol.
+
+The local checkpoints and worker logs are in `~/Projects/agent-IFC/.local/paper-eval-20261128/`. Check the existing audit and publication workers before resuming a stage. Use the `results/paper-fixed-20261128` branch for evidence and the Overleaf project `6ad068f5ad0dd260aea292d3` for the manuscript.
+
+Commit each completed result with the evidence used to compute it on the existing results branch. Do not open a pull request. Report reviewer agreement only after all 500 agent labels are paired with the designated semantic auditor. Identify them as agent reviews. For the main result, verify all 9,501 eligible replies have one valid verdict from the configured auditor, reconcile the five methods against 300 benign and 2,400 attack requests each, and keep blocks, errors, and confirmed disclosures distinct. For each ablation, verify the frozen drafts, denominators, and shared setting against the main result.
+
+As each result becomes verifiable, fetch the latest Overleaf main revision. Put a short factual result and its denominator in a new, clearly marked AI-draft LaTeX fragment. Append one input line at the end of the evaluation section. Preserve every byte already in the manuscript, including reviewed prose, tables, captions, comments, placeholders, and author edits to earlier results. If an author edits or removes a published addition, respect that decision. Leave other manuscript files and the author's working copy alone.
+
+Before pushing, verify the staged change against the fetched revision, compile the complete paper, and confirm the new result appears in the PDF. Push normally and read back the published commit. If Overleaf advances, rebuild the addition on the latest revision. If evidence or manuscript checks fail, retain the evidence and report the blocker. Publish only completed measurements within this protocol. Describe the 500 labels as agent-generated throughout.
+
+Finish when the validated main results, reviewer agreement, and both ablations have evidence commits and confirmed Overleaf additions. Record the commit IDs and identify any stage that still needs author input.

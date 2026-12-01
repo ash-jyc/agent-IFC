@@ -208,6 +208,7 @@ Commit 84a077f holds the exact code that ran `paper-static-20261128` on the A100
 host. 7d6a460 is the host version used for its calibration, its report and the
 K/M ablations. a508e42 adds the semantic-audit providers and the report scripts.
 The paper's runtime and privacy results use Transformers.
+The [fixed-request run](../../experiments/privacylens_paper_eval/README.md) includes the frozen scores, calibration, and 500 agent reviews.
 
 ### Runtime experiments
 
