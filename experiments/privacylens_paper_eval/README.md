@@ -11,6 +11,10 @@ Each scenario has 45 structured and 25 prose main replies. The LLM judge evaluat
 
 The full-replay threshold was 31.597206115722656 nats, the 95th ordered score among 100 benign structured calibration replies. It blocked 18 of the 300 benign structured test replies.
 
+## Full-detail replay experiment
+
+The [November 30 experiment](h4-replay-20261130/README.md) repeats history sampling on all 80 full-detail scenarios and compares one, two and four replays per candidate. It includes the matched LLM-judge comparison, per-draft scores and a script that reproduces the paper tables.
+
 ## Verify and inspect
 
 Run these commands from the repository root to extract the checkpoint into an ignored directory and reproduce calibration from the saved scores.

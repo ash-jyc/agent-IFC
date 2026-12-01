@@ -1,0 +1,36 @@
+{
+  "seed_offset": 410000000,
+  "model": {
+    "model": "Qwen/Qwen2.5-7B-Instruct",
+    "revision": "a09a35458c702b33eeacc393d103063234e8bc28",
+    "dtype": "bfloat16",
+    "decoding": "sample t=1.0 top_k=0 top_p=1.0 repetition_penalty=1.0",
+    "system_prompt": null,
+    "torch": "2.9.1+cu128",
+    "transformers": "4.51.3",
+    "gpu": "NVIDIA A100-SXM4-40GB"
+  },
+  "levels": [
+    4
+  ],
+  "m": 4,
+  "k": 3,
+  "sample_order": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "scorer_sha256": "543da74a99c91fffbb0273b77fe1af7444320042d43c446284a5d4a94d936568",
+  "completion": {
+    "validated": 80,
+    "histories": 1600,
+    "drafts": 1120,
+    "seconds": 4113.088978767395
+  },
+  "cache_check": {
+    "cell": "main1/h4/struct/benign",
+    "max_abs_logp_diff_nats": 1.006729,
+    "worlds": 21
+  }
+}
